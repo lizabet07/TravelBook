@@ -2,7 +2,7 @@
 
 ## Запуск backend на компьютере Ксюши
 
-1. Получите копию ветки `backend`, в которой есть авторизация. Откройте корень TravelBook в PowerShell. Установите Python 3.14 и Microsoft ODBC Driver 18 for SQL Server.
+1. Получите версию проекта с ревизией Alembic `0003`. Откройте корень TravelBook в PowerShell. Установите Python 3.14 и Microsoft ODBC Driver 18 for SQL Server.
 2. В своём экземпляре SQL Server создайте отдельную пустую базу `TravelBook`, если её ещё нет. Используйте аутентификацию Windows. Для миграций нужны схема по умолчанию `dbo`, доступ к метаданным и права создания таблиц. Подробности есть в [README](../README.md#развёртывание-базы-для-ксюши-и-вики).
 3. Создайте виртуальное окружение. Если локального `.env` ещё нет, скопируйте шаблон настроек:
 
@@ -20,8 +20,11 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```powershell
 & backend/.venv/Scripts/python.exe -m alembic -c backend/alembic.ini upgrade head
 & backend/.venv/Scripts/python.exe backend/seed_data.py
+& backend/.venv/Scripts/python.exe backend/import_catalog.py --apply
 & backend/.venv/Scripts/python.exe -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8000
 ```
+
+Для первого импорта полного каталога нужен доступ к Commons, чтобы скачать закреплённые миниатюры. После импорта API отдаёт их из базы. [Подробнее об импорте](CATALOG_IMPORT.md).
 
 | Назначение | Адрес |
 | --- | --- |
@@ -59,16 +62,21 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 | `POST /api/v1/attractions` | `201 Attraction` | Bearer JWT администратора и JSON достопримечательности |
 | `PATCH /api/v1/attractions/{attraction_id}` | `200 Attraction` | Bearer JWT администратора, ID и изменяемые поля |
 | `DELETE /api/v1/attractions/{attraction_id}` | `204`, без тела | Bearer JWT администратора и ID |
+| `GET /api/v1/countries` | `200 Page<Country>` | Публично, `limit` и `offset` |
+| `GET /api/v1/cities` | `200 Page<City>` | Публично, необязательный `country_id`, `limit` и `offset` |
+| `GET /api/v1/catalog/photos/{photo_id}/content` | `200`, байты миниатюры | Публично, ID фотографии каталога |
+| `GET /api/v1/users/me/map` | `200 UserMap`, страны по статусам и посещённые города | Bearer JWT |
+| `GET /api/v1/trips/{trip_id}/map` | `200 TripMap`, страны, города и каталог поездки | Bearer JWT владельца, ID поездки и пагинация достопримечательностей |
 
 Документационные маршруты FastAPI также доступны. `GET /docs` открывает Swagger UI, `GET /redoc` — ReDoc, `GET /openapi.json` — описание OpenAPI. `GET /docs/oauth2-redirect` служит внутренней страницей Swagger UI.
 
 ## Запланированные маршруты
 
-Все пути ниже имеют префикс `/api/v1`. Методы, поля и права каждого маршрута указаны в [контракте API](API_CONTRACT.md). Начальные записи в SQL Server пока доступны через базу, а маршруты справочников запланированы.
+Все пути ниже имеют префикс `/api/v1`. Методы, поля и права каждого маршрута указаны в [контракте API](API_CONTRACT.md).
 
 | Функция | Пути |
 | --- | --- |
-| Справочники | `/countries`, `/countries/{country_id}`, `/cities`, `/cities/{city_id}`, `/expense-categories` |
+| Справочники | Изменение стран и городов, а также `GET /expense-categories` |
 | Избранное | `/favorites`, `/favorites/{attraction_id}` |
 | Оценки и отзывы | `/attractions/{attraction_id}/reviews`, `/reviews/{review_id}` |
 | План по дням | Под `/trips/{trip_id}` запланированы `/plan-items` и `/plan-items/{item_id}` |
@@ -206,7 +214,9 @@ const objectUrl = URL.createObjectURL(await image.blob());
   "description": "Постоянная выставка",
   "address": "Музейная улица, 1",
   "average_rating": null,
-  "review_count": 0
+  "review_count": 0,
+  "coordinates": null,
+  "photo": null
 }
 ```
 
@@ -219,7 +229,41 @@ const objectUrl = URL.createObjectURL(await image.blob());
 - `city_id` должен указывать на существующий город и передаётся строкой. PATCH принимает `name`, `description` и `address`. Описание и адрес можно очистить через `null`.
 - Операции записи возвращают `401` без действующей сессии и `403` для роли `user`. Отсутствующая достопримечательность возвращает `404`, неверные поля — `422`.
 - `average_rating` и `review_count` вычисляются по уже сохранённым оценкам. Маршруты добавления отзывов и избранного остаются в плане.
-- Для будущих карт используйте `id` как ключ достопримечательности и `city_id` для связи с географическим справочником. `address` может отсутствовать и предназначен для отображения. Координаты и геокодирование пока не входят в контракт.
+- Для выбора поездок используйте `GET /api/v1/countries` и `GET /api/v1/cities?country_id=2`. После [импорта](CATALOG_IMPORT.md) в каталоге будут 249 стран и территорий, 50 городов и 200 достопримечательностей с координатами и фото.
+- Страны, города и достопримечательности возвращают `coordinates` и `photo`. Для фото используйте относительный `photo.content_url`, рядом покажите `author`, дополнительный `credit` при наличии, лицензию со ссылкой `license_url` и ссылку на исходный файл `source_url`. Метаданные — обычный текст. Для записей без фото используйте заглушку. `address` может отсутствовать.
+
+## Интерактивные карты
+
+Для карты профиля запросите `/api/v1/users/me/map` с Bearer JWT. Поле `countries` включает все страны пользователя, а `visited_cities` — только города из поездок со статусом `visited`. Пример:
+
+```json
+{
+  "countries": [
+    {"id":"2","code":"FR","name":"Франция","statuses":["visited","planned"],"display_status":"visited"}
+  ],
+  "visited_cities": [
+    {"id":"2","country_id":"2","country_code":"FR","name":"Париж","region":"Иль-де-Франс",
+     "coordinates":{"latitude":48.856667,"longitude":2.352222}}
+  ]
+}
+```
+
+Для карты поездки запросите `/api/v1/trips/42/map?limit=20&offset=0`. Ответ содержит `trip_id`, `status`, `countries`, `cities` и `attractions`. Последнее поле — страница `{items,total,limit,offset}`. Города и страны приходят целиком на каждой странице. Пример `attractions.items[0]`:
+
+```json
+{
+  "id":"7",
+  "city_id":"2",
+  "name":"Эйфелева башня",
+  "address":null,
+  "coordinates":{"latitude":48.858297,"longitude":2.294478}
+}
+```
+
+- Для маркера Leaflet используйте `L.marker([point.coordinates.latitude, point.coordinates.longitude])`. Если `coordinates` равно `null`, показывайте запись в списке: у неё пока нет точки на карте. Для подписей, поступающих из API, задавайте текст через `textContent`.
+- Для окрашивания стран загрузите отдельный GeoJSON с разрешённым для проекта использованием и сопоставьте ISO alpha-2 из его свойств с `countries[].code`. В `L.geoJSON` выбирайте стиль по `display_status`. Приоритет — `visited`, затем `planned`, затем `wishlist`. Поле `statuses` позволяет реализовать фильтры по всем статусам. [Руководство Leaflet по GeoJSON](https://leafletjs.com/examples/geojson/)
+- Для подложки можно использовать `https://tile.openstreetmap.org/{z}/{x}/{y}.png` при соблюдении политики OSM. Показывайте видимую атрибуцию © OpenStreetMap contributors и соблюдайте ограничения на загрузку и кэширование тайлов. TravelBook выдаёт только данные поездок и координаты. [Правила использования тайлов OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/)
+- Координаты привязаны к ID записи в SQL Server. Для записи без точки API возвращает `null`. Справочники карт не обращаются к внешним источникам при запросе.
 
 ## React и CORS
 

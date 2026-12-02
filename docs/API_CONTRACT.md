@@ -17,9 +17,10 @@
 | Тип | Поля |
 | --- | --- |
 | `User` | `id, email, display_name, role, created_at` |
-| `Country` | `id, code, name` |
-| `City` | `id, country_id, name, region` |
-| `Attraction` | `id, city_id, name, description, address, average_rating, review_count`. Средняя оценка — число, округлённое до двух знаков, или `null`. |
+| `Country` | `id, code, name, description, coordinates, photo` |
+| `City` | `id, country_id, name, region, description, coordinates, photo` |
+| `Attraction` | `id, city_id, name, description, address, average_rating, review_count, coordinates, photo`. Средняя оценка — число, округлённое до двух знаков, или `null`. |
+| `CatalogPhoto` | `id, title, author, credit, license_code, license_url, source_url, verified_at, depiction, content_url`. Поле `photo` равно `null`, если для записи нет фото. `depiction` равно `capital`, `country_place`, `city_attraction` или `null`. |
 | `Favorite` | `attraction: Attraction, created_at` |
 | `Review` | `id, attraction_id, author: {id, display_name}, rating, comment, created_at, updated_at` |
 | `Trip` | `id, title, description, status, start_date, end_date, budget, currency, city_ids, created_at, updated_at` |
@@ -77,6 +78,7 @@
 | `POST /attractions` | `city_id, name, description?, address?` | `201 Attraction` | Админ |
 | `PATCH /attractions/{attraction_id}` | ID и `name?, description?, address?` | `200 Attraction` | Админ |
 | `DELETE /attractions/{attraction_id}` | ID достопримечательности | `204` | Админ |
+| `GET /catalog/photos/{photo_id}/content` | ID фотографии каталога | `200`, байты миниатюры JPEG, PNG или WebP | Все |
 
 Город существующей достопримечательности фиксируется при создании. Вложенные маршруты отзывов остаются в зоне Вики.
 
@@ -132,6 +134,25 @@
 | `GET /users/me/visit-stats` | — | `200 VisitStats` | Вход |
 | `GET /trips/{trip_id}/countdown` | ID путешествия, query `timezone?` в формате IANA, например `Europe/Moscow`, по умолчанию `UTC` | `200 Countdown` по правилам схемы | Владелец |
 
+## Карты
+
+| Метод и путь | Вход | Успех | Доступ |
+| --- | --- | --- | --- |
+| `GET /users/me/map` | — | `200 UserMap` | Вход, данные текущего пользователя |
+| `GET /trips/{trip_id}/map` | ID путешествия, `limit?`, `offset?` для достопримечательностей | `200 TripMap` | Владелец |
+
+| Тип | Поля |
+| --- | --- |
+| `UserMap` | `countries: MapCountry[], visited_cities: MapCity[]` |
+| `TripMap` | `trip_id, status, countries: MapCountry[], cities: MapCity[], attractions: Page<MapAttraction>` |
+| `MapCountry` | `id, code, name, statuses: TripStatus[], display_status: TripStatus` |
+| `MapCity` | `id, country_id, country_code, name, region, coordinates` |
+| `MapAttraction` | `id, city_id, name, address, coordinates` |
+
+- В `UserMap.countries` входят уникальные страны всех поездок пользователя. `statuses` содержит все уникальные статусы поездок в эту страну в порядке `visited`, `planned`, `wishlist`. `display_status` равен первому из них. `visited_cities` содержит уникальные города только из поездок со статусом `visited`. Пустые списки возвращаются с `200`.
+- `TripMap` содержит города и страны конкретной поездки. Для каждой страны возвращается статус этой поездки. Каталог на карте включает достопримечательности из её городов. Пагинация применяется к `attractions`, включая записи без координат. Страны, города и достопримечательности упорядочены по ID внутри своих списков. Чужая или отсутствующая поездка возвращает `404`.
+- `coordinates` — `{latitude: number, longitude: number}` в WGS 84 или `null`, если точка недоступна. Координаты хранятся в SQL Server. Геометрия границ стран подключается как отдельный слой по двухбуквенному ISO-коду `code`.
+
 ## Покрытие требований
 
 | Функция | Маршруты |
@@ -147,4 +168,5 @@
 | Список вещей и готовность | Вложенные `/packing-items` с полем `is_ready` |
 | Расходы по категориям | `/expense-categories`, вложенные `/expenses` и `/expense-summary` |
 | Статистика посещений | `/users/me/visit-stats` |
+| Карта посещений и метки поездки | `/users/me/map`, `/trips/{trip_id}/map` |
 | Обратный отсчёт | Вложенный `/countdown` |

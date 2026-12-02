@@ -4,9 +4,10 @@ from sqlalchemy import BigInteger, cast, func, select
 from sqlalchemy.orm import Session
 
 from app.errors import ApiError
-from app.models import Attraction, City, Review
+from app.models import Attraction, CatalogPhoto, City, Review
 from app.schemas.attractions import AttractionCreate, AttractionPage, AttractionPatch, AttractionResponse
 from app.schemas.common import GeographicFilters
+from app.services.catalog import photo_response, stored_coordinates, subject_photos
 from app.services.search import contains_text
 
 
@@ -25,7 +26,9 @@ def review_metrics(db: Session, attraction_ids: list[int]) -> dict[int, tuple[fl
 
 
 def attraction_response(
-    attraction: Attraction, metrics: tuple[float | None, int] = (None, 0)
+    attraction: Attraction,
+    metrics: tuple[float | None, int] = (None, 0),
+    photo: CatalogPhoto | None = None,
 ) -> AttractionResponse:
     average_rating, review_count = metrics
     return AttractionResponse(
@@ -36,6 +39,8 @@ def attraction_response(
         address=attraction.address,
         average_rating=average_rating,
         review_count=review_count,
+        coordinates=stored_coordinates(attraction),
+        photo=photo_response(photo),
     )
 
 
@@ -54,9 +59,12 @@ def list_attractions(db: Session, filters: GeographicFilters) -> AttractionPage:
         attractions = db.scalars(
             query.order_by(Attraction.id).offset(filters.offset).limit(filters.limit)
         ).all()
-    metrics = review_metrics(db, [attraction.id for attraction in attractions])
+    ids = [attraction.id for attraction in attractions]
+    metrics = review_metrics(db, ids)
+    photos = subject_photos(db, CatalogPhoto.attraction_id, ids)
     return AttractionPage(
-        items=[attraction_response(item, metrics.get(item.id, (None, 0))) for item in attractions],
+        items=[attraction_response(item, metrics.get(item.id, (None, 0)), photos.get(item.id))
+               for item in attractions],
         total=total,
         limit=filters.limit,
         offset=filters.offset,
@@ -76,7 +84,8 @@ def find_attraction(db: Session, attraction_id: int, *, for_update: bool = False
 def get_attraction(db: Session, attraction_id: int) -> AttractionResponse:
     attraction = find_attraction(db, attraction_id)
     metrics = review_metrics(db, [attraction_id])
-    return attraction_response(attraction, metrics.get(attraction_id, (None, 0)))
+    photo = subject_photos(db, CatalogPhoto.attraction_id, [attraction_id]).get(attraction_id)
+    return attraction_response(attraction, metrics.get(attraction_id, (None, 0)), photo)
 
 
 def create_attraction(db: Session, data: AttractionCreate) -> AttractionResponse:
@@ -101,7 +110,8 @@ def update_attraction(db: Session, attraction_id: int, data: AttractionPatch) ->
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(attraction, field, value)
     metrics = review_metrics(db, [attraction_id])
-    result = attraction_response(attraction, metrics.get(attraction_id, (None, 0)))
+    photo = subject_photos(db, CatalogPhoto.attraction_id, [attraction_id]).get(attraction_id)
+    result = attraction_response(attraction, metrics.get(attraction_id, (None, 0)), photo)
     db.commit()
     return result
 

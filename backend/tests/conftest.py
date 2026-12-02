@@ -41,7 +41,7 @@ def sql_client(configured_app, monkeypatch):
         transaction = connection.begin()
         try:
             assert connection.execute(text("SELECT DB_NAME()")).scalar_one() == "TravelBook"
-            assert connection.execute(text("SELECT version_num FROM dbo.alembic_version")).scalar_one() == "0002"
+            assert connection.execute(text("SELECT version_num FROM dbo.alembic_version")).scalar_one() == "0003"
 
             def testing_db():
                 with Session(bind=connection, join_transaction_mode="rollback_only") as session:

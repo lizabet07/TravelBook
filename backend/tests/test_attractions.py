@@ -42,6 +42,8 @@ def test_admin_crud_and_public_reads(sql_client, geography, sign_in):
         "address": "Музейная, 1",
         "average_rating": None,
         "review_count": 0,
+        "coordinates": None,
+        "photo": None,
     }
     assert client.get(path).json() == item
     assert client.patch(path, json={"name": "Другой"}).status_code == 401
@@ -67,15 +69,15 @@ def test_list_search_filters_and_pagination(sql_client, geography, sign_in):
         body = {"city_id": city, "name": name, "description": description}
         return client.post(ATTRACTIONS, headers=admin, json=body).raise_for_status().json()["id"]
 
-    museum = create(geography["moscow"], "Музей 50%_[~]")
-    gallery = create(geography["kazan"], "Галерея", description="Музей")
-    other_museum = create(geography["paris"], "МУЗЕЙ 50XYZ")
+    museum = create(geography["moscow"], "Музей TEST50 50%_[~]")
+    gallery = create(geography["kazan"], "Галерея", description="Музей TEST50")
+    other_museum = create(geography["paris"], "МУЗЕЙ TEST50 50XYZ")
 
     def result(**params):
         page = client.get(ATTRACTIONS, params=params).raise_for_status().json()
         return [item["id"] for item in page["items"]], page["total"]
 
-    assert result(q="  мУзЕй  ") == ([museum, other_museum], 2)
+    assert result(q="  мУзЕй test50  ") == ([museum, other_museum], 2)
     assert result(q="50%_[~]") == ([museum], 1)
     assert result(q="Париж", city_id=geography["paris"]) == ([], 0)
     assert result(country_id=geography["north"], limit=1, offset=1) == ([gallery], 2)

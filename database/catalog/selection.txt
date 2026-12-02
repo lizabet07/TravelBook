@@ -1,0 +1,50 @@
+FR|Paris|Eiffel Tower|Louvre|Arc de Triomphe|Musée d'Orsay|Sacré-Cœur, Paris|Luxembourg Gardens|Centre Pompidou|Panthéon
+GB|London|Tower of London|Tower Bridge|British Museum|National Gallery, London|Westminster Abbey|St Paul's Cathedral|Victoria and Albert Museum|Kew Gardens
+IT|Rome|Colosseum|Pantheon, Rome|Roman Forum|Trevi Fountain|Piazza Navona|Borghese Gallery|Castel Sant'Angelo|Capitoline Museums
+ES|Barcelona|Sagrada Família|Park Güell|Casa Batlló|Casa Milà|Palau de la Música Catalana|Barcelona Cathedral|Picasso Museum (Barcelona)|Montjuïc Castle
+ES|Madrid|Museo del Prado|Royal Palace of Madrid|El Retiro Park|Plaza Mayor, Madrid|Museo Reina Sofía|Temple of Debod|Thyssen-Bornemisza Museum|Puerta de Alcalá
+PT|Lisbon|Belém Tower|Jerónimos Monastery|São Jorge Castle|Praça do Comércio|Lisbon Cathedral|National Azulejo Museum|Santa Justa Lift|Padrão dos Descobrimentos
+NL|Amsterdam|Rijksmuseum|Van Gogh Museum|Anne Frank House|Royal Palace of Amsterdam|Vondelpark|Oude Kerk, Amsterdam|NEMO Science Museum|Stedelijk Museum Amsterdam
+DE|Berlin|Brandenburg Gate|Reichstag building|Berlin Cathedral|Museum Island|Charlottenburg Palace|East Side Gallery|Berlin TV Tower|German Historical Museum
+DE|Munich|Marienplatz|Nymphenburg Palace|Frauenkirche, Munich|English Garden, Munich|Deutsches Museum|Munich Residenz|Alte Pinakothek|Viktualienmarkt
+AT|Vienna|Schönbrunn Palace|Hofburg|St. Stephen's Cathedral, Vienna|Belvedere, Vienna|Vienna State Opera|Kunsthistorisches Museum|Prater|Vienna City Hall
+CZ|Prague|Prague Castle|Charles Bridge|Prague astronomical clock|St. Vitus Cathedral|Old Town Square|Vyšehrad|National Museum (Prague)|Petřín Lookout Tower
+HU|Budapest|Hungarian Parliament Building|Fisherman's Bastion|Buda Castle|St. Stephen's Basilica|Széchenyi Chain Bridge|Heroes' Square (Budapest)|Matthias Church|Széchenyi thermal bath
+GR|Athens|Acropolis of Athens|Parthenon|Acropolis Museum|Ancient Agora of Athens|Temple of Olympian Zeus, Athens|National Archaeological Museum, Athens|Panathenaic Stadium|Odeon of Herodes Atticus
+TR|Istanbul|Hagia Sophia|Blue Mosque, Istanbul|Topkapı Palace|Galata Tower|Basilica Cistern|Grand Bazaar, Istanbul|Dolmabahçe Palace|Süleymaniye Mosque
+RU|Moscow|Moscow Kremlin|Saint Basil's Cathedral|State Historical Museum|Tretyakov Gallery|Bolshoi Theatre|Red Square|Gorky Park (Moscow)|Novodevichy Convent
+RU|Saint Petersburg|Hermitage Museum|Winter Palace|Saint Isaac's Cathedral|Church of the Savior on Blood|Peter and Paul Fortress|Russian Museum|Kazan Cathedral, Saint Petersburg|Smolny Convent
+DK|Copenhagen|Nyhavn|Tivoli Gardens|Rosenborg Castle|Amalienborg|The Little Mermaid (statue)|Christiansborg Palace|National Museum of Denmark|Round Tower
+SE|Stockholm|Stockholm Palace|Vasa Museum|Stockholm City Hall|Skansen|Drottningholm Palace|Nobel Prize Museum|Storkyrkan|Nordic Museum
+NO|Oslo|Oslo Opera House|Akershus Fortress|Vigeland Park|Fram Museum|Munch Museum|Royal Palace, Oslo|Oslo City Hall|Norsk Folkemuseum
+FI|Helsinki|Helsinki Cathedral|Suomenlinna|Temppeliaukio Church|Uspenski Cathedral, Helsinki|Sibelius Monument (Helsinki)|Ateneum|Senate Square, Helsinki|Helsinki Central Library Oodi
+IE|Dublin|Dublin Castle|St Patrick's Cathedral, Dublin|Christ Church Cathedral, Dublin|Kilmainham Gaol|National Gallery of Ireland|Phoenix Park|General Post Office, Dublin|Ha'penny Bridge
+BE|Brussels|Grand-Place|Atomium|Manneken Pis|Royal Palace of Brussels|Cathedral of St. Michael and St. Gudula|Mont des Arts|Musical Instruments Museum (Brussels)|Cinquantenaire
+CH|Zurich|Grossmünster|Fraumünster|Swiss National Museum|Kunsthaus Zürich|Lindenhof|Uetliberg|Zurich Opera House|Zürich Zoologischer Garten
+IT|Florence|Florence Cathedral|Uffizi|Ponte Vecchio|Palazzo Vecchio|Pitti Palace|Boboli Gardens|Basilica of Santa Croce, Florence|Galleria dell'Accademia
+IT|Venice|St Mark's Basilica|Doge's Palace|Rialto Bridge|Bridge of Sighs|Piazza San Marco|Santa Maria della Salute|Peggy Guggenheim Collection|Basilica dei Frari
+JP|Tokyo|Sensō-ji|Tokyo Tower|Tokyo Skytree|Meiji Shrine|Imperial Palace, Tokyo|Shinjuku Gyo-en|Ueno Park|Tokyo National Museum
+JP|Kyoto|Kinkaku-ji|Fushimi Inari-taisha|Kiyomizu-dera|Nijō Castle|Ginkaku-ji|Ryōan-ji|Yasaka Shrine|Heian Shrine
+KR|Seoul|Gyeongbokgung|Changdeokgung|N Seoul Tower|Bukchon Hanok Village|Jongmyo|National Museum of Korea|Deoksugung|Cheonggyecheon
+CN|Beijing|Forbidden City|Temple of Heaven|Summer Palace|Tiananmen Square|Beihai Park|Lama Temple|Jingshan Park|National Museum of China
+CN|Shanghai|The Bund|Yu Garden|Oriental Pearl Tower|Shanghai Museum|Jade Buddha Temple|Jing'an Temple|Shanghai Tower|Longhua Temple
+HK|Hong Kong|Victoria Peak|Tian Tan Buddha|Man Mo Temple, Sheung Wan|Wong Tai Sin Temple (Hong Kong)|Hong Kong Park|Ten Thousand Buddhas Monastery|Hong Kong Museum of History|Chi Lin Nunnery
+SG|Singapore|Gardens by the Bay|Singapore Botanic Gardens|Merlion Park|National Gallery Singapore|National Museum of Singapore|Sri Mariamman Temple, Singapore|Sultan Mosque|Fort Canning Park
+TH|Bangkok|Grand Palace|Wat Arun|Wat Pho|Wat Phra Kaew|Wat Saket|Bangkok National Museum|Lumphini Park|Wat Benchamabophit
+VN|Hanoi|Hoàn Kiếm Lake|Temple of Literature, Hanoi|Ho Chi Minh Mausoleum|One Pillar Pagoda|Imperial Citadel of Thăng Long|Thê Húc Bridge|Vietnam Museum of Ethnology|Hanoi Opera House
+MY|Kuala Lumpur|Petronas Towers|Batu Caves|Merdeka Square, Kuala Lumpur|Sultan Abdul Samad Building|National Mosque of Malaysia|Sri Mahamariamman Temple, Kuala Lumpur|Islamic Arts Museum Malaysia|Kuala Lumpur Tower
+AE|Dubai|Burj Khalifa|Dubai Museum|Jumeirah Mosque|Al Fahidi Historical Neighbourhood|Dubai Creek|Dubai Fountain|Dubai Frame|Al Shindagha Museum
+IN|Delhi|Red Fort|Qutb Minar|Humayun's Tomb|India Gate|Lotus Temple|Jama Masjid, Delhi|Lodi Gardens|Purana Qila
+US|New York City|Statue of Liberty|Central Park|Empire State Building|Metropolitan Museum of Art|Brooklyn Bridge|Times Square|Solomon R. Guggenheim Museum|Grand Central Terminal
+US|Washington, D.C.|Lincoln Memorial|Washington Monument|United States Capitol|Thomas Jefferson Memorial|National Gallery of Art|National Museum of Natural History|Library of Congress|Vietnam Veterans Memorial
+US|San Francisco|Golden Gate Bridge|Alcatraz Island|Palace of Fine Arts|Coit Tower|Lombard Street (San Francisco)|Golden Gate Park|Asian Art Museum (San Francisco)|Mission San Francisco de Asís
+US|Los Angeles|Griffith Observatory|Hollywood Sign|Getty Center|Los Angeles County Museum of Art|Walt Disney Concert Hall|Griffith Park|Bradbury Building|Natural History Museum of Los Angeles County
+US|Chicago|Millennium Park|Art Institute of Chicago|Cloud Gate|Willis Tower|Navy Pier|Chicago Cultural Center|Field Museum of Natural History|Chicago Water Tower
+CA|Toronto|CN Tower|Royal Ontario Museum|Casa Loma|Distillery District|Art Gallery of Ontario|Toronto City Hall|St. Lawrence Market|High Park
+MX|Mexico City|Palacio de Bellas Artes|Chapultepec Castle|National Museum of Anthropology (Mexico)|Zócalo|Mexico City Metropolitan Cathedral|Templo Mayor|Frida Kahlo Museum|Monument to the Revolution
+AR|Buenos Aires|Teatro Colón|Casa Rosada|Obelisk of Buenos Aires|Recoleta Cemetery|Plaza de Mayo|Palacio Barolo|Museo Nacional de Bellas Artes (Buenos Aires)|Floralis Genérica
+BR|Rio de Janeiro|Christ the Redeemer (statue)|Sugarloaf Mountain|Copacabana, Rio de Janeiro|Maracanã Stadium|Rio de Janeiro Botanical Garden|Escadaria Selarón|Municipal Theatre of Rio de Janeiro|Museum of Tomorrow
+EG|Cairo|Egyptian Museum|Cairo Citadel|Mosque of Muhammad Ali|Al-Azhar Mosque|Cairo Tower|Khan el-Khalili|Mosque-Madrasa of Sultan Hassan|Coptic Museum
+ZA|Cape Town|Table Mountain|Robben Island|Kirstenbosch National Botanical Garden|Castle of Good Hope|Victoria & Alfred Waterfront|Company's Garden|District Six Museum|Bo-Kaap
+AU|Sydney|Sydney Opera House|Sydney Harbour Bridge|Royal Botanic Garden, Sydney|Art Gallery of New South Wales|Queen Victoria Building|Bondi Beach|Australian Museum|St Mary's Cathedral, Sydney
+AU|Melbourne|Flinders Street railway station|Federation Square|Royal Exhibition Building|National Gallery of Victoria|Queen Victoria Market|Shrine of Remembrance|Royal Botanic Gardens Victoria|State Library Victoria

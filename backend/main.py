@@ -10,6 +10,8 @@ from app.db import get_engine
 from app.errors import handle_database_error, handle_http_error, handle_validation_error
 from app.routers.attractions import router as attractions_router
 from app.routers.auth import router as auth_router
+from app.routers.catalog import router as catalog_router
+from app.routers.maps import router as maps_router
 from app.routers.photos import router as photos_router
 from app.routers.trips import router as trips_router
 from app.services.photos import photo_cleanup_lifespan
@@ -32,6 +34,8 @@ app.include_router(auth_router)
 app.include_router(trips_router)
 app.include_router(attractions_router)
 app.include_router(photos_router)
+app.include_router(maps_router)
+app.include_router(catalog_router)
 
 
 @app.get("/")

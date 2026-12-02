@@ -2,7 +2,7 @@
 
 Схема Microsoft SQL Server включает 13 таблиц для личных путешествий и общего каталога. У путешествия один владелец, один или несколько городов назначения и одна валюта. Избранное и отзывы относятся к достопримечательностям. Фотографии принадлежат путешествиям. Контракт доступа и форматы запросов описаны в [API_CONTRACT.md](API_CONTRACT.md).
 
-Ревизия `0002` добавляет четырнадцатую таблицу проекта, `auth_sessions`. Служебная таблица Alembic учитывается отдельно.
+Ревизия `0002` добавляет `auth_sessions`, ревизия `0003` — `catalog_photos`. Всего 15 таблиц проекта. Служебная таблица Alembic учитывается отдельно.
 
 ## Условные обозначения
 
@@ -22,6 +22,15 @@
 | `attractions` | `id` ID, `city_id bigint`, `name nvarchar(160)`, `description nvarchar(max) NULL`, `address nvarchar(240) NULL`. | `city_id → cities.id`, NO ACTION. У города много достопримечательностей. |
 | `favorites` | `user_id bigint`, `attraction_id bigint`, `created_at`. Первичный ключ `(user_id, attraction_id)`. | `user_id → users.id`, CASCADE. `attraction_id → attractions.id`, CASCADE. |
 | `reviews` | `id` ID, `user_id bigint`, `attraction_id bigint`, `rating smallint` от 1 до 5, `comment nvarchar(max) NULL`, `created_at`, `updated_at`. Уникально сочетание `(user_id, attraction_id)`. | `user_id → users.id`, CASCADE. `attraction_id → attractions.id`, CASCADE. |
+
+### География и медиа каталога
+
+- `countries`, `cities` и `attractions` хранят `latitude` и `longitude` как `decimal(9,6) NULL` в WGS 84. `CHECK` допускает два `NULL` или пару с широтой от −90 до 90 и долготой от −180 до 180. В `countries` и `cities` также добавлено `description nvarchar(max) NULL`.
+- `cities.geoname_id bigint NULL` и `attractions.wikidata_qid varchar(24) NULL` идентифицируют импортированные объекты. Фильтрованные уникальные индексы допускают несколько ручных записей с `NULL`.
+- `catalog_photos` хранит один проверенный снимок на объект каталога. У записи `id` ID и ровно одна из ссылок `country_id`, `city_id`, `attraction_id`. Фильтрованные уникальные индексы закрепляют связь 1:1, удаление родителя каскадно удаляет его снимок.
+- В `catalog_photos` также хранятся ID и название файла Commons, автор, дополнительное указание авторства, код и URL лицензии, исходная страница, оригинальный SHA-1, отметка времени версии, дата проверки и тип изображения по смыслу. Миниатюра хранится как `varbinary(max)` до 2 МиБ с MIME и SHA-256. Личные `trip_photos` хранятся отдельно.
+
+Команды воспроизводимого наполнения описаны в [CATALOG_IMPORT.md](CATALOG_IMPORT.md).
 
 Пароль хранится только как хеш. Регистрация назначает роль `user`. Учётная запись администратора подготавливается при развёртывании. Средняя оценка и число отзывов вычисляются по `reviews`.
 
@@ -65,8 +74,9 @@
 | --- | --- |
 | `users` | `CASCADE` в `trips`, `favorites`, `reviews`, `auth_sessions`. Через `trips` удаляются дочерние записи путешествий. |
 | `trips` | `CASCADE` в `trip_cities`, `trip_photos`, `trip_plan_items`, `packing_items`, `expenses`. |
-| `attractions` | `CASCADE` в `favorites` и `reviews`. `SET NULL` в допускающем `NULL` поле `trip_plan_items.attraction_id`. |
-| `countries`, `cities`, `expense_categories` | `NO ACTION` для всех ссылок на эти справочники. |
+| `attractions` | `CASCADE` в `favorites`, `reviews` и `catalog_photos`. `SET NULL` в допускающем `NULL` поле `trip_plan_items.attraction_id`. |
+| `countries`, `cities` | `CASCADE` только в `catalog_photos`. Остальные ссылки используют `NO ACTION`. |
+| `expense_categories` | `NO ACTION` для всех ссылок. |
 
 У каждого корня удаления есть не более одного каскадного пути к любой дочерней таблице. Например, запись плана достижима отдельно от `users` через `trips` и отдельно от `attractions` через `SET NULL`. Эти два пути начинаются с разных таблиц. SQL Server принял DDL ревизии `0001`. Действия всех внешних ключей сверены с системным каталогом. [Правило SQL Server для ошибки 1785](https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/mssqlserver-1785-database-engine-error)
 
@@ -98,4 +108,4 @@
 
 ## Модели и миграции
 
-Для всех 14 таблиц проекта применяются декларативные модели SQLAlchemy с единой `Base.metadata`. Alembic использует эту метаинформацию для генерации черновиков миграций, которые Вика проверяет перед применением. Схема создаётся и изменяется миграциями Alembic. Размещение моделей, сессии и миграций описано в [AGENTS.md](../AGENTS.md).
+Для всех 15 таблиц проекта применяются декларативные модели SQLAlchemy с единой `Base.metadata`. Alembic использует эту метаинформацию для генерации черновиков миграций, которые Вика проверяет перед применением. Схема создаётся и изменяется миграциями Alembic. Размещение моделей, сессии и миграций описано в [AGENTS.md](../AGENTS.md).
