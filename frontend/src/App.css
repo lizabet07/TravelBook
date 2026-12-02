@@ -331,3 +331,409 @@
     max-width: 400px;
   }
 }
+
+/* Регистрация и авторизация */
+
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 35px;
+  background: #e8eee3;
+}
+
+.auth-container {
+  width: 100%;
+  max-width: 1100px;
+  min-height: 700px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #ffffff;
+  border-radius: 26px;
+  padding: 14px;
+  box-shadow: 0 15px 60px rgba(40, 59, 43, 0.07);
+}
+
+.auth-content {
+  padding: 35px 50px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.auth-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #344c36;
+  font-size: 24px;
+  font-weight: 800;
+  margin-bottom: 40px;
+}
+
+.auth-logo svg {
+  color: #66855d;
+}
+
+.auth-heading h1 {
+  font-size: 30px;
+  line-height: 1.3;
+  margin: 0 0 10px;
+}
+
+.auth-heading p {
+  color: #899486;
+  font-size: 14px;
+  margin: 0 0 28px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.auth-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #344c36;
+}
+
+.auth-form input {
+  width: 100%;
+  height: 49px;
+  padding: 12px 15px;
+  border: 1px solid #dce5d8;
+  border-radius: 10px;
+  background: #f9faf7;
+  color: #283b2b;
+  outline: none;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.auth-form input:focus {
+  border-color: #66855d;
+  box-shadow: 0 0 0 3px #e4ebdd;
+}
+
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  padding-right: 45px;
+}
+
+.password-field button {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: #899486;
+  cursor: pointer;
+  display: flex;
+}
+
+.auth-submit {
+  display: block;
+  width: 100%;
+  text-align: center;
+  padding: 15px;
+  margin-top: 7px;
+  border: none;
+  border-radius: 10px;
+  background: #66855d;
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-submit:hover {
+  background: #526f49;
+}
+
+.auth-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.auth-picture {
+  min-height: 100%;
+  border-radius: 20px;
+  padding: 40px;
+  display: flex;
+  align-items: flex-end;
+  color: white;
+
+  background:
+    linear-gradient(
+      transparent 35%,
+      rgba(24, 43, 29, 0.85)
+    ),
+    url('https://images.unsplash.com/photo-1472396961693-142e6e269027?w=1200')
+    center / cover;
+}
+
+.auth-picture h2 {
+  font-size: 40px;
+  line-height: 1.2;
+  margin: 0 0 15px;
+}
+
+.auth-picture p {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.auth-error {
+  padding: 12px;
+  border-radius: 8px;
+  background: #fbecec;
+  color: #a54545;
+  font-size: 13px;
+}
+
+.auth-success {
+  text-align: center;
+  padding: 30px 0;
+}
+
+.auth-success svg {
+  color: #66855d;
+}
+
+@media (max-width: 800px) {
+  .auth-container {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .auth-picture {
+    display: none;
+  }
+
+  .auth-content {
+    padding: 25px;
+  }
+
+  .auth-page {
+    padding: 15px;
+  }
+}
+.auth-switch {
+  text-align: center;
+  font-size: 13px;
+  color: #899486;
+  margin-top: 25px;
+}
+
+.auth-switch a {
+  color: #66855d;
+  font-weight: 700;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
+}
+
+/* Переход между входом и регистрацией */
+
+.auth-switch {
+  text-align: center;
+  font-size: 13px;
+  color: #899486;
+  margin-top: 25px;
+}
+
+.auth-switch a {
+  color: #66855d;
+  font-weight: 700;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
+}
+
+/* Личный кабинет */
+
+.profile-banner {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 35px;
+  background: linear-gradient(120deg, #dce8d5, #eef3e9);
+  border-radius: 22px;
+  margin-bottom: 25px;
+}
+
+.profile-avatar {
+  width: 100px;
+  height: 100px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #66855d;
+  color: white;
+  display: grid;
+  place-items: center;
+  font-size: 42px;
+  font-weight: 700;
+  border: 5px solid white;
+}
+
+.profile-banner h2 {
+  margin: 0 0 8px;
+  font-size: 28px;
+}
+
+.profile-banner p {
+  color: #6e8266;
+  margin: 0;
+  font-size: 14px;
+}
+
+.profile-details {
+  background: white;
+  padding: 30px;
+  border: 1px solid #e8ede4;
+  border-radius: 20px;
+}
+
+.profile-details h2 {
+  font-size: 20px;
+  margin: 0 0 15px;
+}
+
+.profile-info-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 0;
+  border-bottom: 1px solid #edf0ea;
+}
+
+.profile-info-row svg {
+  color: #66855d;
+  flex-shrink: 0;
+}
+
+.profile-info-row div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-info-row span {
+  color: #899486;
+  font-size: 12px;
+}
+
+.profile-info-row strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.logout-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 20px;
+  margin-top: 30px;
+  border: 1px solid #ead5d5;
+  border-radius: 10px;
+  background: #fcf3f3;
+  color: #a65353;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  background: #f7e5e5;
+}
+
+.logout-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.profile-guest {
+  background: white;
+  border-radius: 22px;
+  padding: 45px 25px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.profile-guest > svg {
+  color: #66855d;
+}
+
+.profile-guest p {
+  color: #899486;
+  margin-bottom: 30px;
+}
+
+@media (max-width: 650px) {
+  .profile-banner {
+    flex-direction: column;
+    text-align: center;
+    padding: 20px;
+  }
+
+  .profile-details {
+    padding: 18px;
+  }
+}
+
+/* Экран загрузки TravelBook */
+
+.loading-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #f5f7f2;
+  color: #344c36;
+}
+
+.loading-page h2 {
+  font-size: 28px;
+  margin: 20px 0 5px;
+}
+
+.loading-page p {
+  font-size: 14px;
+  color: #899486;
+}
+
+.loading-spinner {
+  width: 45px;
+  height: 45px;
+  border: 4px solid #e4ebdd;
+  border-top-color: #66855d;
+  border-radius: 50%;
+  animation: travelbook-spin 0.8s linear infinite;
+}
+
+.loading-page button {
+  border: none;
+  cursor: pointer;
+}
+
+@keyframes travelbook-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

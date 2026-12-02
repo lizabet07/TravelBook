@@ -1,0 +1,299 @@
+
+.wheel-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 25px;
+  align-items: stretch;
+}
+
+.wheel-panel,
+.wheel-result {
+  background: #ffffff;
+  border: 1px solid #e8ede4;
+  border-radius: 22px;
+  overflow: hidden;
+}
+
+.wheel-panel {
+  padding: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.wheel-heading {
+  text-align: center;
+}
+
+.wheel-heading svg {
+  color: #66855d;
+}
+
+.wheel-heading h2 {
+  font-size: 25px;
+  margin: 12px 0 8px;
+}
+
+.wheel-heading p {
+  color: #899486;
+  font-size: 14px;
+}
+
+/* Колесо */
+
+.wheel-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 1;
+  margin: 35px 0;
+}
+
+.wheel-disc {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 5px solid #dce5d8;
+  border-radius: 50%;
+  background: #f5f7f2;
+  box-shadow: 0 10px 30px rgba(52, 76, 54, 0.13);
+  transition: transform 4s cubic-bezier(0.12, 0.65, 0.15, 1);
+}
+
+.wheel-disc svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Неподвижная стрелка */
+
+.wheel-pointer {
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 17px solid transparent;
+  border-right: 17px solid transparent;
+  border-top: 38px solid #344c36;
+  z-index: 3;
+}
+
+/* Центр колеса */
+
+.wheel-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 75px;
+  height: 75px;
+  display: grid;
+  place-items: center;
+  background: white;
+  border: 4px solid #dce5d8;
+  border-radius: 50%;
+  color: #66855d;
+  z-index: 2;
+}
+
+/* Кнопка вращения */
+
+.wheel-spin-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 350px;
+  padding: 16px 20px;
+  border: none;
+  border-radius: 12px;
+  background: #66855d;
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.wheel-spin-button:hover {
+  background: #526f49;
+}
+
+.wheel-spin-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.wheel-note {
+  color: #899486;
+  font-size: 12px;
+  text-align: center;
+  margin-top: 18px;
+}
+
+/* Карточка результата */
+
+.wheel-result {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.wheel-result-content {
+  padding: 35px;
+  animation: wheel-appear 0.6s ease;
+}
+
+.wheel-result-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #66855d;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.wheel-result-content h2 {
+  font-size: 40px;
+  color: #283b2b;
+  margin: 20px 0 10px;
+}
+
+.wheel-city {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #66855d;
+  font-size: 15px;
+}
+
+.wheel-result-content p {
+  color: #788574;
+  line-height: 1.8;
+  font-size: 15px;
+  margin: 20px 0;
+}
+
+.wheel-again-button {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #dce5d8;
+  border-radius: 10px;
+  background: #f5f7f2;
+  color: #526f49;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wheel-again-button:hover {
+  background: #e4ebdd;
+}
+
+/* До вращения колеса */
+
+.wheel-empty {
+  flex: 1;
+  min-height: 350px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 35px;
+}
+
+.wheel-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 100px;
+  height: 100px;
+  background: #edf2e9;
+  border-radius: 50%;
+  color: #66855d;
+  margin-bottom: 20px;
+}
+
+.wheel-empty h2 {
+  font-size: 24px;
+}
+
+.wheel-empty p {
+  max-width: 280px;
+  color: #899486;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+/* Появление результата */
+
+@keyframes wheel-appear {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Адаптация под разные экраны */
+
+@media (max-width: 1100px) {
+  .wheel-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .wheel-panel {
+    padding: 18px;
+  }
+
+  .wheel-center {
+    width: 55px;
+    height: 55px;
+  }
+
+  .wheel-result-content {
+    padding: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-disc {
+    transition-duration: 0.1s;
+  }
+
+  .wheel-result-content {
+    animation: none;
+  }
+}
+.wheel-country-photo {
+  display: block;
+  width: 100%;
+  height: 300px;
+  object-fit: cover;
+  border-radius: 16px;
+  margin-bottom: 28px;
+}
+
+.wheel-result {
+  justify-content: flex-start;
+}
+
+.wheel-result-content {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 650px) {
+  .wheel-country-photo {
+    height: 220px;
+  }
+}
