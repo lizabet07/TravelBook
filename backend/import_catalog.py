@@ -190,7 +190,7 @@ def main():
     with get_engine().begin() as connection:
         if connection.scalar(text("SELECT DB_NAME()")) != "TravelBook":
             raise RuntimeError("The catalog importer may only target TravelBook")
-        if connection.scalar(text("SELECT version_num FROM dbo.alembic_version")) != "0003":
+        if connection.scalar(text("SELECT version_num FROM dbo.alembic_version")) not in {"0003", "0004"}:
             raise RuntimeError("Apply the catalog Alembic migration first")
         if args.apply:
             acquire_schema_lock(connection)

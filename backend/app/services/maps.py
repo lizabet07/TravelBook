@@ -9,7 +9,7 @@ from app.schemas.common import Pagination
 from app.schemas.maps import MapAttraction, MapAttractionPage, MapCity, MapCountry, TripMap, UserMap
 from app.schemas.trips import TripStatus
 from app.services.catalog import stored_coordinates
-from app.services.trip_access import owned_trip
+from app.services.trip_access import require_trip_access
 
 
 STATUS_PRIORITY: tuple[TripStatus, ...] = ("visited", "planned", "wishlist")
@@ -61,7 +61,7 @@ def user_map(db: Session, user_id: int) -> UserMap:
 
 
 def trip_map(db: Session, user_id: int, trip_id: int, pagination: Pagination) -> TripMap:
-    trip = owned_trip(db, user_id, trip_id)
+    trip, _ = require_trip_access(db, user_id, trip_id, "read")
     cities_query = (
         select(City, Country)
         .join(Country, Country.id == City.country_id)

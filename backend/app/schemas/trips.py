@@ -18,6 +18,8 @@ from app.schemas.common import DatabaseId, GeographicFilters
 
 
 TripStatus = Literal["wishlist", "planned", "visited"]
+CollaboratorRole = Literal["editor", "viewer"]
+TripRole = Literal["owner", "editor", "viewer"]
 Title = Annotated[str, StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=160)]
 Budget = Annotated[str, StringConstraints(strict=True, pattern=r"^[0-9]{1,10}\.[0-9]{2}$")]
 
@@ -93,10 +95,12 @@ class TripPatch(TripFields):
 
 class TripFilters(GeographicFilters):
     status: TripStatus | None = None
+    scope: Literal["owned", "shared", "all"] = "owned"
 
 
 class TripResponse(BaseModel):
     id: str
+    access_role: TripRole
     title: str
     description: str | None
     status: TripStatus

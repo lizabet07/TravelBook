@@ -9,6 +9,7 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     ForeignKey,
+    FetchedValue,
     Identity,
     Index,
     DECIMAL,
@@ -18,7 +19,7 @@ from sqlalchemy import (
     Uuid,
     text,
 )
-from sqlalchemy.dialects.mssql import BINARY, BIT, DATETIME2, NVARCHAR, TIME, VARBINARY
+from sqlalchemy.dialects.mssql import BINARY, BIT, DATETIME2, NVARCHAR, TIME, TIMESTAMP, VARBINARY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -311,6 +312,9 @@ class Trip(Base):
     currency: Mapped[str] = mapped_column(String(3, collation=BINARY_COLLATION))
     created_at: Mapped[datetime] = mapped_column(DATETIME2(precision=3), server_default=text("SYSUTCDATETIME()"))
     updated_at: Mapped[datetime] = mapped_column(DATETIME2(precision=3), server_default=text("SYSUTCDATETIME()"))
+    row_version: Mapped[bytes] = mapped_column(
+        TIMESTAMP, server_default=FetchedValue(), server_onupdate=FetchedValue()
+    )
 
     user: Mapped[User] = relationship(back_populates="trips")
     city_links: Mapped[list[TripCity]] = relationship(
@@ -328,6 +332,60 @@ class Trip(Base):
     expenses: Mapped[list[Expense]] = relationship(
         back_populates="trip", passive_deletes="all"
     )
+
+
+class TripMember(Base):
+    __tablename__ = "trip_members"
+    __table_args__ = (
+        CheckConstraint("role IN ('editor', 'viewer') AND DATALENGTH(role) = 6", name="ck_trip_members_role"),
+        Index("ix_trip_members_user_trip", "user_id", "trip_id"),
+    )
+
+    trip_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("trips.id", name="fk_trip_members_trip_id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.id", name="fk_trip_members_user_id", ondelete="NO ACTION"), primary_key=True
+    )
+    role: Mapped[str] = mapped_column(String(6, collation=BINARY_COLLATION))
+    joined_at: Mapped[datetime] = mapped_column(DATETIME2(precision=3), server_default=text("SYSUTCDATETIME()"))
+
+
+class TripInvitation(Base):
+    __tablename__ = "trip_invitations"
+    __table_args__ = (
+        UniqueConstraint("token_hash", name="uq_trip_invitations_token_hash"),
+        CheckConstraint("role IN ('editor', 'viewer') AND DATALENGTH(role) = 6", name="ck_trip_invitations_role"),
+        CheckConstraint("role = 'viewer' OR recipient_user_id IS NOT NULL", name="ck_trip_invitations_target"),
+        CheckConstraint(
+            "(accepted_at IS NULL AND accepted_by IS NULL) OR "
+            "(accepted_at IS NOT NULL AND accepted_by IS NOT NULL AND revoked_at IS NULL "
+            "AND (recipient_user_id IS NULL OR accepted_by = recipient_user_id))",
+            name="ck_trip_invitations_acceptance",
+        ),
+        CheckConstraint("expires_at > created_at", name="ck_trip_invitations_expiry"),
+        Index("ix_trip_invitations_trip_expiry", "trip_id", "expires_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(start=1, increment=1), primary_key=True)
+    trip_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("trips.id", name="fk_trip_invitations_trip_id", ondelete="CASCADE")
+    )
+    created_by: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.id", name="fk_trip_invitations_created_by", ondelete="NO ACTION")
+    )
+    recipient_user_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("users.id", name="fk_trip_invitations_recipient", ondelete="NO ACTION")
+    )
+    accepted_by: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("users.id", name="fk_trip_invitations_accepted_by", ondelete="NO ACTION")
+    )
+    role: Mapped[str] = mapped_column(String(6, collation=BINARY_COLLATION))
+    token_hash: Mapped[bytes] = mapped_column(BINARY(32))
+    created_at: Mapped[datetime] = mapped_column(DATETIME2(precision=3))
+    expires_at: Mapped[datetime] = mapped_column(DATETIME2(precision=3))
+    accepted_at: Mapped[datetime | None] = mapped_column(DATETIME2(precision=3))
+    revoked_at: Mapped[datetime | None] = mapped_column(DATETIME2(precision=3))
 
 
 class TripCity(Base):

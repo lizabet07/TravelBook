@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Header, Query, Response
 
 from app.dependencies import CurrentUser, DbSession, PhotoStore
 from app.schemas.auth import ErrorResponse
@@ -19,32 +19,50 @@ router = APIRouter(
     },
 )
 NOT_FOUND = {"model": ErrorResponse, "description": "Trip not found"}
+FORBIDDEN = {"model": ErrorResponse, "description": "Insufficient trip permissions"}
+VERSION_HEADER = {"ETag": {"schema": {"type": "string"}, "description": "Opaque trip version"}}
+
+
+def versioned_response(response: Response, result: tuple[TripResponse, str]) -> TripResponse:
+    trip, etag = result
+    response.headers["ETag"] = etag
+    response.headers["Cache-Control"] = "private, no-store"
+    return trip
 
 
 @router.get("")
-def list_trips(filters: Annotated[TripFilters, Query()], db: DbSession, user: CurrentUser) -> TripPage:
+def list_trips(filters: Annotated[TripFilters, Query()], db: DbSession, user: CurrentUser, response: Response) -> TripPage:
+    response.headers["Cache-Control"] = "private, no-store"
     return trips.list_trips(db, user.id, filters)
 
 
-@router.post("", status_code=201)
-def create_trip(data: TripCreate, db: DbSession, user: CurrentUser) -> TripResponse:
-    return trips.create_trip(db, user.id, data)
+@router.post("", status_code=201, responses={201: {"headers": VERSION_HEADER}})
+def create_trip(data: TripCreate, db: DbSession, user: CurrentUser, response: Response) -> TripResponse:
+    return versioned_response(response, trips.create_trip(db, user.id, data))
 
 
-@router.get("/{trip_id}", responses={404: NOT_FOUND})
-def get_trip(trip_id: DatabaseId, db: DbSession, user: CurrentUser) -> TripResponse:
-    return trips.get_trip(db, user.id, int(trip_id))
+@router.get("/{trip_id}", responses={200: {"headers": VERSION_HEADER}, 404: NOT_FOUND})
+def get_trip(trip_id: DatabaseId, db: DbSession, user: CurrentUser, response: Response) -> TripResponse:
+    return versioned_response(response, trips.get_trip(db, user.id, int(trip_id)))
 
 
 @router.patch(
     "/{trip_id}",
-    responses={404: NOT_FOUND, 409: {"model": ErrorResponse, "description": "Conflict with trip data"}},
+    responses={
+        200: {"headers": VERSION_HEADER}, 403: FORBIDDEN, 404: NOT_FOUND,
+        409: {"model": ErrorResponse, "description": "Conflict with trip data"},
+        412: {"model": ErrorResponse, "description": "Trip version has changed"},
+        428: {"model": ErrorResponse, "description": "If-Match header is required"},
+    },
 )
-def update_trip(trip_id: DatabaseId, data: TripPatch, db: DbSession, user: CurrentUser) -> TripResponse:
-    return trips.update_trip(db, user.id, int(trip_id), data)
+def update_trip(
+    trip_id: DatabaseId, data: TripPatch, db: DbSession, user: CurrentUser, response: Response,
+    if_match: Annotated[str | None, Header()] = None,
+) -> TripResponse:
+    return versioned_response(response, trips.update_trip(db, user.id, int(trip_id), data, if_match))
 
 
-@router.delete("/{trip_id}", status_code=204, responses={404: NOT_FOUND})
+@router.delete("/{trip_id}", status_code=204, responses={403: FORBIDDEN, 404: NOT_FOUND})
 def delete_trip(trip_id: DatabaseId, db: DbSession, user: CurrentUser, storage: PhotoStore) -> Response:
     trips.delete_trip(db, storage, user.id, int(trip_id))
     return Response(status_code=204)

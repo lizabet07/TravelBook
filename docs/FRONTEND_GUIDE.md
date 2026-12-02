@@ -2,7 +2,7 @@
 
 ## Запуск backend на компьютере Ксюши
 
-1. Получите версию проекта с ревизией Alembic `0003`. Откройте корень TravelBook в PowerShell. Установите Python 3.14 и Microsoft ODBC Driver 18 for SQL Server.
+1. Получите версию проекта с ревизией Alembic `0004`. Откройте корень TravelBook в PowerShell. Установите Python 3.14 и Microsoft ODBC Driver 18 for SQL Server.
 2. В своём экземпляре SQL Server создайте отдельную пустую базу `TravelBook`, если её ещё нет. Используйте аутентификацию Windows. Для миграций нужны схема по умолчанию `dbo`, доступ к метаданным и права создания таблиц. Подробности есть в [README](../README.md#развёртывание-базы-для-ксюши-и-вики).
 3. Создайте виртуальное окружение. Если локального `.env` ещё нет, скопируйте шаблон настроек:
 
@@ -48,10 +48,10 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 | `POST /api/v1/auth/refresh` | `200 TokenResponse` и новая refresh-cookie | Действующая refresh-cookie, заголовок CSRF, без тела |
 | `POST /api/v1/auth/logout` | `204`, отзыв сессии и удаление cookie | Refresh-cookie при наличии, заголовок CSRF, без тела |
 | `GET /api/v1/users/me` | `200 User` | `Authorization: Bearer <access_token>` |
-| `GET /api/v1/trips` | `200 Page<Trip>`, только свои | Bearer JWT и параметры списка |
+| `GET /api/v1/trips` | `200 Page<Trip>`, по умолчанию свои | Bearer JWT и параметры списка, включая `scope` |
 | `POST /api/v1/trips` | `201 Trip` | Bearer JWT и JSON путешествия |
-| `GET /api/v1/trips/{trip_id}` | `200 Trip` | Bearer JWT и ID своего путешествия |
-| `PATCH /api/v1/trips/{trip_id}` | `200 Trip` | Bearer JWT, ID своего путешествия и изменяемые поля |
+| `GET /api/v1/trips/{trip_id}` | `200 Trip` и `ETag` | Bearer JWT участника и ID путешествия |
+| `PATCH /api/v1/trips/{trip_id}` | `200 Trip` и новый `ETag` | Bearer JWT владельца или редактора, изменяемые поля и `If-Match` для общей поездки |
 | `DELETE /api/v1/trips/{trip_id}` | `204`, без тела | Bearer JWT и ID своего путешествия |
 | `GET /api/v1/trips/{trip_id}/photos` | `200 Page<Photo>` | Bearer JWT владельца и параметры пагинации |
 | `POST /api/v1/trips/{trip_id}/photos` | `201 Photo` | Bearer JWT владельца, `multipart/form-data` с файлом и подписью |
@@ -66,7 +66,13 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 | `GET /api/v1/cities` | `200 Page<City>` | Публично, необязательный `country_id`, `limit` и `offset` |
 | `GET /api/v1/catalog/photos/{photo_id}/content` | `200`, байты миниатюры | Публично, ID фотографии каталога |
 | `GET /api/v1/users/me/map` | `200 UserMap`, страны по статусам и посещённые города | Bearer JWT |
-| `GET /api/v1/trips/{trip_id}/map` | `200 TripMap`, страны, города и каталог поездки | Bearer JWT владельца, ID поездки и пагинация достопримечательностей |
+| `GET /api/v1/trips/{trip_id}/map` | `200 TripMap`, страны, города и каталог поездки | Bearer JWT участника, ID поездки и пагинация достопримечательностей |
+| `GET`, `POST /api/v1/trips/{trip_id}/invitations` | `200 Page<Invitation>` или `201 Invitation` со ссылкой | Bearer JWT владельца, для POST роль и получатель при необходимости |
+| `DELETE /api/v1/trips/{trip_id}/invitations/{invitation_id}` | `204`, отзыв приглашения | Bearer JWT владельца |
+| `POST /api/v1/trip-invitations/accept` | `200 {trip_id, access_role}` | Bearer JWT и `{token}` |
+| `GET /api/v1/trips/{trip_id}/members` | `200 Page<TripMember>` | Bearer JWT участника |
+| `PATCH`, `DELETE /api/v1/trips/{trip_id}/members/{user_id}` | `200 TripMember` или `204` | Bearer JWT владельца, для PATCH `{role}` |
+| `DELETE /api/v1/trips/{trip_id}/members/me` | `204`, выход из поездки | Bearer JWT редактора или наблюдателя |
 
 Документационные маршруты FastAPI также доступны. `GET /docs` открывает Swagger UI, `GET /redoc` — ReDoc, `GET /openapi.json` — описание OpenAPI. `GET /docs/oauth2-redirect` служит внутренней страницей Swagger UI.
 
@@ -140,6 +146,7 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```json
 {
   "id": "42",
+  "access_role": "owner",
   "title": "Две столицы",
   "status": "planned",
   "description": "Весенняя поездка",
@@ -155,9 +162,18 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 
 - Статусы для интерфейса — `wishlist` («Хочу посетить»), `planned` («Запланировано»), `visited` («Посещено»). Для `wishlist` обе даты можно оставить пустыми. Для остальных статусов обе даты обязательны. Дата окончания должна быть не раньше начала.
 - Все ID передаются строками. `city_ids` содержит хотя бы один существующий город и уникальные ID. Пока API справочников запланирован, для интеграционных проверок используйте ID из своей локальной базы после заполнения. Бюджет передаётся строкой с двумя знаками после точки, от `"0.00"` до `"9999999999.99"`, или как `null`. Валюта — код ISO 4217 в верхнем регистре.
-- PATCH принимает только изменяемые поля. Например, `{"description":null,"city_ids":["2"]}` очищает описание и заменяет весь список городов одним. Даты и бюджет также можно очищать через `null`, если итоговые данные поездки валидны.
+- PATCH принимает изменяемые поля. Для формы передавайте последний `ETag` в `If-Match`. Заголовок обязателен для общей поездки, а существующий клиент может редактировать личную поездку без участников без этого заголовка. Например, `{"description":null,"city_ids":["2"]}` очищает описание и заменяет весь список городов одним.
 - Для списка используйте `GET /api/v1/trips?q=Париж&status=planned&limit=20&offset=0`. Параметры запроса удобнее формировать через `URLSearchParams`. Поиск охватывает название поездки, города и страны. `country_id` и `city_id` применяются совместно. Результаты сортируются по возрастанию ID, а `total` — количество найденных поездок до пагинации. Например, поиск без совпадений возвращает `{"items":[],"total":0,"limit":20,"offset":0}`.
 - `401` означает, что требуется вход или обновление сессии. `404` возвращается для отсутствующей или чужой поездки. `422` означает неверные данные. `409` возможен, если изменение дат или городов конфликтует с существующим планом, либо если у путешествия уже есть расходы и меняется валюта.
+
+## Совместные путешествия
+
+- Для вкладок используйте `GET /api/v1/trips?scope=owned`, `scope=shared` и `scope=all`. Поле `access_role` принимает `owner`, `editor` или `viewer`. Используйте его для отображения действий. Сервер проверяет права при каждом запросе.
+- Владелец создаёт приглашение с `{"role":"viewer"}` или с `{"role":"editor","recipient_user_id":"47"}`. Друг может узнать свой ID через `GET /api/v1/users/me`. Ссылка приходит в `invite_url` только один раз. Владелец отправляет её другу. У обычной ссылки роль наблюдателя, её может принять любой вошедший пользователь, получивший ссылку.
+- Обработайте `/invite#token=…` в React. Прочитайте токен из фрагмента, храните его в памяти и сразу очистите адрес через `history.replaceState`. Исключите этот экран из аналитики, передающей URL или тело запроса. После входа и явного подтверждения отправьте Bearer JWT и `{"token":"…"}` на `POST /api/v1/trip-invitations/accept`. При перезагрузке страницы пользователь может снова открыть исходную ссылку. Успешный ответ содержит ID поездки и роль.
+- Для формы редактирования сначала сделайте GET карточки и прочитайте `response.headers.get("ETag")`. Отправьте это значение без изменений в `If-Match` на PATCH. Сохраните новый `ETag` из ответа. При `412` загрузите свежие данные и дайте пользователю сверить их с черновиком. `428` означает, что PATCH пришёл без версии.
+- `GET /members` доступен участникам. Владелец управляет ссылками, ролями и удалением. Редактор и наблюдатель могут выйти через `DELETE /members/me`. `403` означает нехватку прав, `404` — недоступную поездку или недействительную ссылку. Открытая поездка после отзыва доступа может оставаться на экране до следующего запроса. При отказе очистите её данные из локального состояния.
+- Личные фотографии остаются доступны только владельцу. Для общих расходов, маршрутов и списков вещей права будут согласованы с Викой отдельно.
 
 ## Фотографии путешествий
 
@@ -313,5 +329,5 @@ AUTH_ALLOWED_ORIGINS=http://127.0.0.1:8000,http://127.0.0.1:5173,http://127.0.0.
 ```
 
 - Список задаётся точными origins без пути и завершающего слеша. Порт 8000 включён для Swagger и его CSRF-проверки. После редактирования `.env` перезапустите backend.
-- Для указанных origins разрешены запросы с cookie, методы GET, POST, PATCH и DELETE, заголовки `Authorization`, `Content-Type` и `X-CSRF-Protection`. Preflight `OPTIONS` обрабатывает middleware. JavaScript может прочитать `Retry-After`. Refresh-cookie обслуживает браузер.
+- Для указанных origins разрешены запросы с cookie, методы GET, POST, PATCH и DELETE, заголовки `Authorization`, `Content-Type`, `If-Match` и `X-CSRF-Protection`. Preflight `OPTIONS` обрабатывает middleware. JavaScript может прочитать `ETag` и `Retry-After`. Refresh-cookie обслуживает браузер.
 - Если API запущен на другом компьютере в локальной сети, используйте dev-прокси React к backend и относительные запросы `/api/v1/…`. Укажите адрес удалённого API только в настройке прокси, а browser origin React добавьте в `AUTH_ALLOWED_ORIGINS` на backend. Сервер backend должен слушать доступный интерфейс этой сети. Основной сценарий для Ксюши — запуск обоих приложений на её компьютере.

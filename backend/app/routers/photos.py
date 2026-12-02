@@ -22,6 +22,7 @@ router = APIRouter(
     tags=["Trip photos"],
     responses={
         401: {"model": ErrorResponse, "description": "Authentication required"},
+        403: {"model": ErrorResponse, "description": "Trip owner required"},
         404: {"model": ErrorResponse, "description": "Trip or photo not found"},
         422: {"model": ErrorResponse, "description": "Invalid request data"},
         503: {"model": ErrorResponse, "description": "Database or storage unavailable"},

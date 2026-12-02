@@ -151,6 +151,7 @@ class LoginLimiter:
     window_seconds = 60
     attempts_per_source = 10
     max_sources = 10_000
+    rejection = "Too many login attempts"
 
     def __init__(self) -> None:
         self.lock = Lock()
@@ -168,7 +169,12 @@ class LoginLimiter:
                 source not in self.counts and len(self.counts) >= self.max_sources
             ):
                 raise ApiError(
-                    429, "rate_limited", "Too many login attempts",
+                    429, "rate_limited", self.rejection,
                     {"Retry-After": str(self.window_seconds - elapsed)},
                 )
             self.counts[source] += 1
+
+
+class InvitationLimiter(LoginLimiter):
+    attempts_per_source = 20
+    rejection = "Too many invitation attempts"

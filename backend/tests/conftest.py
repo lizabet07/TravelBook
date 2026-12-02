@@ -23,10 +23,12 @@ CSRF = {"Origin": ORIGIN, "X-CSRF-Protection": "1"}
 @pytest.fixture
 def configured_app(monkeypatch):
     monkeypatch.setenv("AUTH_ENV", "local")
+    monkeypatch.setenv("TRIP_INVITE_FRONTEND_URL", "http://127.0.0.1:5173")
     monkeypatch.setenv("AUTH_JWT_SECRET", token_hex(32))
     monkeypatch.setattr(app, "state", State({
         "auth_allowed_origins": [ORIGIN],
         "login_limiter": security.LoginLimiter(),
+        "invitation_limiter": security.InvitationLimiter(),
     }))
     security.signing_key.cache_clear()
     yield app
@@ -41,7 +43,7 @@ def sql_client(configured_app, monkeypatch):
         transaction = connection.begin()
         try:
             assert connection.execute(text("SELECT DB_NAME()")).scalar_one() == "TravelBook"
-            assert connection.execute(text("SELECT version_num FROM dbo.alembic_version")).scalar_one() == "0003"
+            assert connection.execute(text("SELECT version_num FROM dbo.alembic_version")).scalar_one() == "0004"
 
             def testing_db():
                 with Session(bind=connection, join_transaction_mode="rollback_only") as session:

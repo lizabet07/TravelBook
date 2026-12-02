@@ -2,23 +2,28 @@ from datetime import UTC, date
 from decimal import Decimal
 from itertools import batched
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.errors import ApiError
-from app.models import Attraction, City, Country, Expense, Trip, TripCity, TripPlanItem
+from app.models import Attraction, City, Country, Expense, Trip, TripCity, TripMember, TripPlanItem
 from app.photo_storage import PhotoStorage
-from app.schemas.trips import TripCreate, TripFilters, TripPage, TripPatch, TripResponse
+from app.schemas.trips import TripCreate, TripFilters, TripPage, TripPatch, TripResponse, TripRole
 from app.services.photos import delete_trip_with_photos
 from app.services.search import contains_text
-from app.services.trip_access import owned_trip
+from app.services.trip_access import owned_trip, require_trip_access
 
 
-def trip_response(trip: Trip, city_ids: set[int] | None = None) -> TripResponse:
+def trip_etag(trip: Trip, role: TripRole) -> str:
+    return f'"{trip.row_version.hex()}-{role}"'
+
+
+def trip_response(trip: Trip, role: TripRole, city_ids: set[int] | None = None) -> TripResponse:
     if city_ids is None:
         city_ids = {link.city_id for link in trip.city_links}
     return TripResponse(
         id=str(trip.id),
+        access_role=role,
         title=trip.title,
         description=trip.description,
         status=trip.status,
@@ -33,7 +38,16 @@ def trip_response(trip: Trip, city_ids: set[int] | None = None) -> TripResponse:
 
 
 def list_trips(db: Session, user_id: int, filters: TripFilters) -> TripPage:
-    query = select(Trip).where(Trip.user_id == user_id)
+    query = select(Trip, TripMember.role).outerjoin(
+        TripMember, and_(TripMember.trip_id == Trip.id, TripMember.user_id == user_id)
+    )
+    match filters.scope:
+        case "owned":
+            query = query.where(Trip.user_id == user_id)
+        case "shared":
+            query = query.where(TripMember.user_id.is_not(None), Trip.user_id != user_id)
+        case "all":
+            query = query.where(or_(Trip.user_id == user_id, TripMember.user_id.is_not(None)))
     if filters.status is not None:
         query = query.where(Trip.status == filters.status)
 
@@ -62,22 +76,23 @@ def list_trips(db: Session, user_id: int, filters: TripFilters) -> TripPage:
     total = db.scalar(query.with_only_columns(func.count_big(Trip.id)))
     trips = []
     if filters.offset < total:
-        trips = db.scalars(
+        trips = db.execute(
             query.options(selectinload(Trip.city_links))
             .order_by(Trip.id)
             .offset(filters.offset)
             .limit(filters.limit)
         ).all()
     return TripPage(
-        items=[trip_response(trip) for trip in trips],
+        items=[trip_response(trip, "owner" if trip.user_id == user_id else role) for trip, role in trips],
         total=total,
         limit=filters.limit,
         offset=filters.offset,
     )
 
 
-def get_trip(db: Session, user_id: int, trip_id: int) -> TripResponse:
-    return trip_response(owned_trip(db, user_id, trip_id, load_cities=True))
+def get_trip(db: Session, user_id: int, trip_id: int) -> tuple[TripResponse, str]:
+    trip, role = require_trip_access(db, user_id, trip_id, "read")
+    return trip_response(trip, role), trip_etag(trip, role)
 
 
 def check_dates(status: str, start: date | None, end: date | None) -> None:
@@ -98,7 +113,7 @@ def check_cities(db: Session, city_ids: set[int]) -> None:
             raise ApiError(422, "invalid_trip_cities", "One or more cities do not exist")
 
 
-def create_trip(db: Session, user_id: int, data: TripCreate) -> TripResponse:
+def create_trip(db: Session, user_id: int, data: TripCreate) -> tuple[TripResponse, str]:
     check_dates(data.status, data.start_date, data.end_date)
     city_ids = {int(city_id) for city_id in data.city_ids}
     check_cities(db, city_ids)
@@ -111,7 +126,7 @@ def create_trip(db: Session, user_id: int, data: TripCreate) -> TripResponse:
     )
     db.add(trip)
     db.flush()
-    result = trip_response(trip, city_ids)
+    result = trip_response(trip, "owner", city_ids), trip_etag(trip, "owner")
     db.commit()
     return result
 
@@ -136,8 +151,19 @@ def check_existing_plans(
             raise ApiError(409, "trip_cities_conflict", "Existing plan items reference a removed city")
 
 
-def update_trip(db: Session, user_id: int, trip_id: int, data: TripPatch) -> TripResponse:
-    trip = owned_trip(db, user_id, trip_id, for_update=True, load_cities=True)
+def update_trip(
+    db: Session, user_id: int, trip_id: int, data: TripPatch, if_match: str | None,
+) -> tuple[TripResponse, str]:
+    trip, role = require_trip_access(db, user_id, trip_id, "edit", for_update=True)
+    if if_match is None:
+        # Older clients can still edit a private trip. The same lock serializes accepting invitations.
+        has_members = role != "owner" or db.scalar(
+            select(TripMember.user_id).where(TripMember.trip_id == trip_id).limit(1)
+        ) is not None
+        if has_members:
+            raise ApiError(428, "trip_version_required", "Send the last trip ETag in If-Match")
+    elif if_match != trip_etag(trip, role):
+        raise ApiError(412, "trip_version_conflict", "The trip changed. Load it again before editing.")
     fields = data.model_dump(exclude={"city_ids"}, exclude_unset=True)
     start = fields.get("start_date", trip.start_date)
     end = fields.get("end_date", trip.end_date)
@@ -164,7 +190,7 @@ def update_trip(db: Session, user_id: int, trip_id: int, data: TripPatch) -> Tri
         db.delete(previous_cities[city_id])
     db.add_all(TripCity(trip_id=trip.id, city_id=city_id) for city_id in sorted(city_ids - previous_cities.keys()))
     db.flush()
-    result = trip_response(trip, city_ids)
+    result = trip_response(trip, role, city_ids), trip_etag(trip, role)
     db.commit()
     return result
 
