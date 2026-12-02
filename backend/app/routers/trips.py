@@ -7,6 +7,7 @@ from app.schemas.auth import ErrorResponse
 from app.schemas.common import DatabaseId
 from app.schemas.trips import TripCreate, TripFilters, TripPage, TripPatch, TripResponse
 from app.services import trips
+from app.services.trip_pdf import export_trip_pdf
 
 
 router = APIRouter(
@@ -66,3 +67,24 @@ def update_trip(
 def delete_trip(trip_id: DatabaseId, db: DbSession, user: CurrentUser, storage: PhotoStore) -> Response:
     trips.delete_trip(db, storage, user.id, int(trip_id))
     return Response(status_code=204)
+
+
+@router.get(
+    "/{trip_id}/export/pdf",
+    response_class=Response,
+    responses={
+        200: {"content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}}},
+        404: NOT_FOUND,
+    },
+)
+def download_trip_pdf(trip_id: DatabaseId, db: DbSession, user: CurrentUser) -> Response:
+    trip_number = int(trip_id)
+    return Response(
+        export_trip_pdf(db, user.id, trip_number),
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="travelbook-trip-{trip_number}.pdf"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )

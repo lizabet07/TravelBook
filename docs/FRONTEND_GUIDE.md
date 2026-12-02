@@ -166,6 +166,27 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 - Для списка используйте `GET /api/v1/trips?q=Париж&status=planned&limit=20&offset=0`. Параметры запроса удобнее формировать через `URLSearchParams`. Поиск охватывает название поездки, города и страны. `country_id` и `city_id` применяются совместно. Результаты сортируются по возрастанию ID, а `total` — количество найденных поездок до пагинации. Например, поиск без совпадений возвращает `{"items":[],"total":0,"limit":20,"offset":0}`.
 - `401` означает, что требуется вход или обновление сессии. `404` возвращается для отсутствующей или чужой поездки. `422` означает неверные данные. `409` возможен, если изменение дат или городов конфликтует с существующим планом, либо если у путешествия уже есть расходы и меняется валюта.
 
+## Скачивание путеводителя в PDF
+
+Вызовите `GET /api/v1/trips/{trip_id}/export/pdf` через `fetch` с Bearer JWT. Экспорт доступен владельцу, редактору и наблюдателю. Отсутствующая или недоступная поездка возвращает `404`. Успешный ответ содержит PDF, имя файла доступно в `Content-Disposition`.
+
+```javascript
+const response = await fetch(`${api}/api/v1/trips/${tripId}/export/pdf`, {
+  headers: { Authorization: `Bearer ${accessToken}` },
+});
+if (!response.ok) throw new Error((await response.json()).error.message);
+const url = URL.createObjectURL(await response.blob());
+const link = document.createElement("a");
+link.href = url;
+link.download = `travelbook-trip-${tripId}.pdf`;
+link.click();
+setTimeout(() => URL.revokeObjectURL(url), 1000);
+```
+
+Путеводитель включает города и страны, даты, бюджет, описание и заполненные дни программы. После готовности модулей Вики в документ можно добавить разделы расходов и списка вещей. Для их экспорта потребуется применить правила доступа этих ресурсов.
+
+Backend включает DejaVu Sans и DejaVu Sans Bold 2.37, поэтому PDF с кириллицей воспроизводится на Windows и Linux без установки системных шрифтов. Текст лицензии находится рядом с TTF. Для другого шрифта с разрешённым встраиванием можно задать `PDF_FONT_REGULAR` и `PDF_FONT_BOLD` в backend `.env` и перезапустить сервер. [Лицензия DejaVu Fonts](https://github.com/dejavu-fonts/dejavu-fonts/blob/version_2_37/LICENSE)
+
 ## Совместные путешествия
 
 - Для вкладок используйте `GET /api/v1/trips?scope=owned`, `scope=shared` и `scope=all`. Поле `access_role` принимает `owner`, `editor` или `viewer`. Используйте его для отображения действий. Сервер проверяет права при каждом запросе.

@@ -54,6 +54,7 @@
 | `GET /trips` | Query `q?, status?, country_id?, city_id?, scope?`, пагинация | `200 Page<Trip>`. `scope` принимает `owned` (по умолчанию), `shared` или `all`. | Вход |
 | `POST /trips` | `title, status, currency, city_ids` и необязательные `description, start_date, end_date, budget`. Массив городов непустой, без повторов. | `201 Trip` и `ETag` | Вход |
 | `GET /trips/{trip_id}` | ID путешествия | `200 Trip` и `ETag` | Участник |
+| `GET /trips/{trip_id}/export/pdf` | ID путешествия | `200 application/pdf`, скачивание файла `travelbook-trip-{trip_id}.pdf` | Участник |
 | `PATCH /trips/{trip_id}` | ID и поля создания. Переданный `city_ids` заменяет весь список. При наличии участников обязателен актуальный `If-Match` со значением `ETag`. | `200 Trip` и новый `ETag`, `428` без обязательной версии, `412` с устаревшей версией | Владелец или редактор |
 | `DELETE /trips/{trip_id}` | ID путешествия | `204` | Владелец |
 | `GET /trips/{trip_id}/photos` | ID путешествия, пагинация | `200 Page<Photo>` | Владелец |

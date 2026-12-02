@@ -27,7 +27,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type", "If-Match", "X-CSRF-Protection"],
-    expose_headers=["ETag", "Retry-After"],
+    expose_headers=["Content-Disposition", "ETag", "Retry-After"],
 )
 app.add_exception_handler(HTTPException, handle_http_error)
 app.add_exception_handler(RequestValidationError, handle_validation_error)
