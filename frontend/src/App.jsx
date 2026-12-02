@@ -8,6 +8,7 @@ import {
 } from 'react-router-dom'
 
 import TravelWheel from './pages/TravelWheel'
+import Trips from './pages/Trips'
 import Sidebar from './components/Sidebar'
 import Dashboard from './pages/Dashboard'
 import Register from './pages/Register'
@@ -133,7 +134,7 @@ function App() {
           <Route path="/" element={<Dashboard />} />
 
           <Route path="/trips" element={
-            <Placeholder title="Мои путешествия" />
+            <Trips token={session?.accessToken} />
           } />
 
           <Route path="/places" element={

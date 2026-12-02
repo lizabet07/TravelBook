@@ -1,0 +1,204 @@
+
+.trip-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(34, 51, 35, 0.45);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.trip-modal {
+  width: 100%;
+  max-width: 650px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  background: white;
+  border-radius: 24px;
+  padding: 32px;
+  box-shadow: 0 20px 70px rgba(34, 51, 35, 0.18);
+  animation: trip-modal-appear 0.25s ease;
+}
+
+.trip-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.trip-modal-icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: #e4ebdd;
+  color: #66855d;
+}
+
+.trip-close {
+  border: none;
+  background: transparent;
+  color: #899486;
+  cursor: pointer;
+}
+
+.trip-close:hover {
+  color: #344c36;
+}
+
+.trip-modal h2 {
+  color: #283b2b;
+  font-size: 28px;
+  margin: 20px 0 8px;
+}
+
+.trip-modal-subtitle {
+  color: #899486;
+  font-size: 14px;
+  margin-bottom: 28px;
+}
+
+.trip-form {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+}
+
+.trip-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #344c36;
+  min-width: 0;
+}
+
+.trip-form input,
+.trip-form select,
+.trip-form textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 13px 15px;
+  border: 1px solid #dce5d8;
+  border-radius: 10px;
+  background: #f7f9f5;
+  color: #344c36;
+  font: inherit;
+  font-weight: 400;
+  outline: none;
+}
+
+.trip-form input:focus,
+.trip-form select:focus,
+.trip-form textarea:focus {
+  border-color: #66855d;
+  box-shadow: 0 0 0 3px #e4ebdd;
+}
+
+.trip-form textarea {
+  resize: vertical;
+}
+
+.trip-form select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.trip-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.trip-form-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #edf2e9;
+  border-radius: 9px;
+  padding: 12px;
+  color: #66855d;
+  font-size: 12px;
+}
+
+.trip-form-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.trip-cancel-button,
+.trip-save-button {
+  padding: 15px 20px;
+  border-radius: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trip-cancel-button {
+  flex: 1;
+  background: white;
+  border: 1px solid #dce5d8;
+  color: #788574;
+}
+
+.trip-save-button {
+  flex: 2;
+  background: #66855d;
+  color: white;
+  border: none;
+}
+
+.trip-save-button:hover {
+  background: #526f49;
+}
+
+@keyframes trip-modal-appear {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 550px) {
+  .trip-modal {
+    padding: 20px;
+  }
+
+  .trip-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .trip-form-actions {
+    flex-direction: column;
+  }
+}
+.trip-modal {
+  scrollbar-width: thin;
+  scrollbar-color: #c5d3bc transparent;
+}
+
+.trip-modal::-webkit-scrollbar {
+  width: 6px;
+}
+
+.trip-modal::-webkit-scrollbar-thumb {
+  background: #c5d3bc;
+  border-radius: 10px;
+}
+
+.trip-modal::-webkit-scrollbar-track {
+  background: transparent;
+}

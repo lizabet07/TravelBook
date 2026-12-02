@@ -1,0 +1,258 @@
+
+.trips-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+/* Поиск */
+
+.trips-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 15px;
+  background: white;
+  border: 1px solid #e0e7dc;
+  border-radius: 12px;
+}
+
+.trips-search svg {
+  color: #66855d;
+  flex-shrink: 0;
+}
+
+.trips-search input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 14px;
+  color: #344c36;
+}
+
+.trips-search:focus-within {
+  border-color: #66855d;
+}
+
+.trips-search button {
+  border: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  background: #66855d;
+  color: white;
+  cursor: pointer;
+}
+
+/* Фильтры */
+
+.trips-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.trip-filter {
+  padding: 12px 20px;
+  border: 1px solid #e0e7dc;
+  border-radius: 10px;
+  background: white;
+  color: #788574;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.trip-filter:hover {
+  background: #e4ebdd;
+}
+
+.trip-filter.active {
+  background: #66855d;
+  color: white;
+  border-color: #66855d;
+}
+
+.trips-count {
+  color: #788574;
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+
+/* Карточки */
+
+.trips-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 25px;
+}
+
+.trip-card {
+  background: white;
+  border: 1px solid #e8ede4;
+  border-radius: 20px;
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.trip-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 25px rgba(52, 76, 54, 0.08);
+}
+
+.trip-cover {
+  height: 190px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(
+    130deg,
+    #dce8d5,
+    #eee5d4
+  );
+  color: #66855d;
+}
+
+.trip-content {
+  padding: 22px;
+}
+
+.trip-content h2 {
+  color: #283b2b;
+  font-size: 22px;
+  margin: 15px 0;
+  overflow-wrap: anywhere;
+}
+
+.trip-content p {
+  color: #788574;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.trip-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.trip-status.wishlist {
+  background: #eee5d4;
+  color: #957b50;
+}
+
+.trip-status.planned {
+  background: #e4ebdd;
+  color: #526f49;
+}
+
+.trip-status.visited {
+  background: #66855d;
+  color: white;
+}
+
+.trip-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #788574;
+  font-size: 13px;
+  margin-top: 16px;
+}
+
+.trip-info svg {
+  color: #66855d;
+  flex-shrink: 0;
+}
+
+/* Если путешествий пока нет */
+
+.trips-empty {
+  min-height: 370px;
+  background: white;
+  border: 1px solid #e8ede4;
+  border-radius: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 35px;
+}
+
+.trips-empty-icon {
+  width: 100px;
+  height: 100px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e4ebdd;
+  color: #66855d;
+  margin-bottom: 20px;
+}
+
+.trips-empty h2 {
+  color: #283b2b;
+  font-size: 25px;
+}
+
+.trips-empty p {
+  color: #899486;
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 25px;
+}
+
+.trips-empty .primary-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Переключение страниц */
+
+.trips-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 30px;
+  color: #788574;
+  font-size: 13px;
+}
+
+.trips-pagination button {
+  border: 1px solid #dce5d8;
+  border-radius: 8px;
+  padding: 10px 16px;
+  background: white;
+  color: #526f49;
+  cursor: pointer;
+}
+
+.trips-pagination button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.new-trip-button {
+  background: #66855d;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 15px 24px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+
+.new-trip-button:hover {
+  background: #526f49;
+}
