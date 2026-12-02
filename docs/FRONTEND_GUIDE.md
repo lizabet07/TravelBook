@@ -2,7 +2,7 @@
 
 ## Запуск backend на компьютере Ксюши
 
-1. Получите копию ветки `backend`, в которой есть авторизация. Откройте корень TravelBook в PowerShell. Установите Python 3.14 и Microsoft ODBC Driver 18 for SQL Server.
+1. Получите версию проекта с ревизией Alembic `0004`. Откройте корень TravelBook в PowerShell. Установите Python 3.14 и Microsoft ODBC Driver 18 for SQL Server.
 2. В своём экземпляре SQL Server создайте отдельную пустую базу `TravelBook`, если её ещё нет. Используйте аутентификацию Windows. Для миграций нужны схема по умолчанию `dbo`, доступ к метаданным и права создания таблиц. Подробности есть в [README](../README.md#развёртывание-базы-для-ксюши-и-вики).
 3. Создайте виртуальное окружение. Если локального `.env` ещё нет, скопируйте шаблон настроек:
 
@@ -20,8 +20,11 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```powershell
 & backend/.venv/Scripts/python.exe -m alembic -c backend/alembic.ini upgrade head
 & backend/.venv/Scripts/python.exe backend/seed_data.py
+& backend/.venv/Scripts/python.exe backend/import_catalog.py --apply
 & backend/.venv/Scripts/python.exe -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8000
 ```
+
+Для первого импорта полного каталога нужен доступ к Commons, чтобы скачать закреплённые миниатюры. После импорта API отдаёт их из базы. [Подробнее об импорте](CATALOG_IMPORT.md).
 
 | Назначение | Адрес |
 | --- | --- |
@@ -45,10 +48,10 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 | `POST /api/v1/auth/refresh` | `200 TokenResponse` и новая refresh-cookie | Действующая refresh-cookie, заголовок CSRF, без тела |
 | `POST /api/v1/auth/logout` | `204`, отзыв сессии и удаление cookie | Refresh-cookie при наличии, заголовок CSRF, без тела |
 | `GET /api/v1/users/me` | `200 User` | `Authorization: Bearer <access_token>` |
-| `GET /api/v1/trips` | `200 Page<Trip>`, только свои | Bearer JWT и параметры списка |
+| `GET /api/v1/trips` | `200 Page<Trip>`, по умолчанию свои | Bearer JWT и параметры списка, включая `scope` |
 | `POST /api/v1/trips` | `201 Trip` | Bearer JWT и JSON путешествия |
-| `GET /api/v1/trips/{trip_id}` | `200 Trip` | Bearer JWT и ID своего путешествия |
-| `PATCH /api/v1/trips/{trip_id}` | `200 Trip` | Bearer JWT, ID своего путешествия и изменяемые поля |
+| `GET /api/v1/trips/{trip_id}` | `200 Trip` и `ETag` | Bearer JWT участника и ID путешествия |
+| `PATCH /api/v1/trips/{trip_id}` | `200 Trip` и новый `ETag` | Bearer JWT владельца или редактора, изменяемые поля и `If-Match` для общей поездки |
 | `DELETE /api/v1/trips/{trip_id}` | `204`, без тела | Bearer JWT и ID своего путешествия |
 | `GET /api/v1/trips/{trip_id}/photos` | `200 Page<Photo>` | Bearer JWT владельца и параметры пагинации |
 | `POST /api/v1/trips/{trip_id}/photos` | `201 Photo` | Bearer JWT владельца, `multipart/form-data` с файлом и подписью |
@@ -59,16 +62,27 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 | `POST /api/v1/attractions` | `201 Attraction` | Bearer JWT администратора и JSON достопримечательности |
 | `PATCH /api/v1/attractions/{attraction_id}` | `200 Attraction` | Bearer JWT администратора, ID и изменяемые поля |
 | `DELETE /api/v1/attractions/{attraction_id}` | `204`, без тела | Bearer JWT администратора и ID |
+| `GET /api/v1/countries` | `200 Page<Country>` | Публично, `limit` и `offset` |
+| `GET /api/v1/cities` | `200 Page<City>` | Публично, необязательный `country_id`, `limit` и `offset` |
+| `GET /api/v1/catalog/photos/{photo_id}/content` | `200`, байты миниатюры | Публично, ID фотографии каталога |
+| `GET /api/v1/users/me/map` | `200 UserMap`, страны по статусам и посещённые города | Bearer JWT |
+| `GET /api/v1/trips/{trip_id}/map` | `200 TripMap`, страны, города и каталог поездки | Bearer JWT участника, ID поездки и пагинация достопримечательностей |
+| `GET`, `POST /api/v1/trips/{trip_id}/invitations` | `200 Page<Invitation>` или `201 Invitation` со ссылкой | Bearer JWT владельца, для POST роль и получатель при необходимости |
+| `DELETE /api/v1/trips/{trip_id}/invitations/{invitation_id}` | `204`, отзыв приглашения | Bearer JWT владельца |
+| `POST /api/v1/trip-invitations/accept` | `200 {trip_id, access_role}` | Bearer JWT и `{token}` |
+| `GET /api/v1/trips/{trip_id}/members` | `200 Page<TripMember>` | Bearer JWT участника |
+| `PATCH`, `DELETE /api/v1/trips/{trip_id}/members/{user_id}` | `200 TripMember` или `204` | Bearer JWT владельца, для PATCH `{role}` |
+| `DELETE /api/v1/trips/{trip_id}/members/me` | `204`, выход из поездки | Bearer JWT редактора или наблюдателя |
 
 Документационные маршруты FastAPI также доступны. `GET /docs` открывает Swagger UI, `GET /redoc` — ReDoc, `GET /openapi.json` — описание OpenAPI. `GET /docs/oauth2-redirect` служит внутренней страницей Swagger UI.
 
 ## Запланированные маршруты
 
-Все пути ниже имеют префикс `/api/v1`. Методы, поля и права каждого маршрута указаны в [контракте API](API_CONTRACT.md). Начальные записи в SQL Server пока доступны через базу, а маршруты справочников запланированы.
+Все пути ниже имеют префикс `/api/v1`. Методы, поля и права каждого маршрута указаны в [контракте API](API_CONTRACT.md).
 
 | Функция | Пути |
 | --- | --- |
-| Справочники | `/countries`, `/countries/{country_id}`, `/cities`, `/cities/{city_id}`, `/expense-categories` |
+| Справочники | Изменение стран и городов, а также `GET /expense-categories` |
 | Избранное | `/favorites`, `/favorites/{attraction_id}` |
 | Оценки и отзывы | `/attractions/{attraction_id}/reviews`, `/reviews/{review_id}` |
 | План по дням | Под `/trips/{trip_id}` запланированы `/plan-items` и `/plan-items/{item_id}` |
@@ -132,6 +146,7 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```json
 {
   "id": "42",
+  "access_role": "owner",
   "title": "Две столицы",
   "status": "planned",
   "description": "Весенняя поездка",
@@ -147,9 +162,39 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 
 - Статусы для интерфейса — `wishlist` («Хочу посетить»), `planned` («Запланировано»), `visited` («Посещено»). Для `wishlist` обе даты можно оставить пустыми. Для остальных статусов обе даты обязательны. Дата окончания должна быть не раньше начала.
 - Все ID передаются строками. `city_ids` содержит хотя бы один существующий город и уникальные ID. Пока API справочников запланирован, для интеграционных проверок используйте ID из своей локальной базы после заполнения. Бюджет передаётся строкой с двумя знаками после точки, от `"0.00"` до `"9999999999.99"`, или как `null`. Валюта — код ISO 4217 в верхнем регистре.
-- PATCH принимает только изменяемые поля. Например, `{"description":null,"city_ids":["2"]}` очищает описание и заменяет весь список городов одним. Даты и бюджет также можно очищать через `null`, если итоговые данные поездки валидны.
+- PATCH принимает изменяемые поля. Для формы передавайте последний `ETag` в `If-Match`. Заголовок обязателен для общей поездки, а существующий клиент может редактировать личную поездку без участников без этого заголовка. Например, `{"description":null,"city_ids":["2"]}` очищает описание и заменяет весь список городов одним.
 - Для списка используйте `GET /api/v1/trips?q=Париж&status=planned&limit=20&offset=0`. Параметры запроса удобнее формировать через `URLSearchParams`. Поиск охватывает название поездки, города и страны. `country_id` и `city_id` применяются совместно. Результаты сортируются по возрастанию ID, а `total` — количество найденных поездок до пагинации. Например, поиск без совпадений возвращает `{"items":[],"total":0,"limit":20,"offset":0}`.
 - `401` означает, что требуется вход или обновление сессии. `404` возвращается для отсутствующей или чужой поездки. `422` означает неверные данные. `409` возможен, если изменение дат или городов конфликтует с существующим планом, либо если у путешествия уже есть расходы и меняется валюта.
+
+## Скачивание путеводителя в PDF
+
+Вызовите `GET /api/v1/trips/{trip_id}/export/pdf` через `fetch` с Bearer JWT. Экспорт доступен владельцу, редактору и наблюдателю. Отсутствующая или недоступная поездка возвращает `404`. Успешный ответ содержит PDF, имя файла доступно в `Content-Disposition`.
+
+```javascript
+const response = await fetch(`${api}/api/v1/trips/${tripId}/export/pdf`, {
+  headers: { Authorization: `Bearer ${accessToken}` },
+});
+if (!response.ok) throw new Error((await response.json()).error.message);
+const url = URL.createObjectURL(await response.blob());
+const link = document.createElement("a");
+link.href = url;
+link.download = `travelbook-trip-${tripId}.pdf`;
+link.click();
+setTimeout(() => URL.revokeObjectURL(url), 1000);
+```
+
+Путеводитель включает города и страны, даты, бюджет, описание и заполненные дни программы. После готовности модулей Вики в документ можно добавить разделы расходов и списка вещей. Для их экспорта потребуется применить правила доступа этих ресурсов.
+
+Backend включает DejaVu Sans и DejaVu Sans Bold 2.37, поэтому PDF с кириллицей воспроизводится на Windows и Linux без установки системных шрифтов. Текст лицензии находится рядом с TTF. Для другого шрифта с разрешённым встраиванием можно задать `PDF_FONT_REGULAR` и `PDF_FONT_BOLD` в backend `.env` и перезапустить сервер. [Лицензия DejaVu Fonts](https://github.com/dejavu-fonts/dejavu-fonts/blob/version_2_37/LICENSE)
+
+## Совместные путешествия
+
+- Для вкладок используйте `GET /api/v1/trips?scope=owned`, `scope=shared` и `scope=all`. Поле `access_role` принимает `owner`, `editor` или `viewer`. Используйте его для отображения действий. Сервер проверяет права при каждом запросе.
+- Владелец создаёт приглашение с `{"role":"viewer"}` или с `{"role":"editor","recipient_user_id":"47"}`. Друг может узнать свой ID через `GET /api/v1/users/me`. Ссылка приходит в `invite_url` только один раз. Владелец отправляет её другу. У обычной ссылки роль наблюдателя, её может принять любой вошедший пользователь, получивший ссылку.
+- Обработайте `/invite#token=…` в React. Прочитайте токен из фрагмента, храните его в памяти и сразу очистите адрес через `history.replaceState`. Исключите этот экран из аналитики, передающей URL или тело запроса. После входа и явного подтверждения отправьте Bearer JWT и `{"token":"…"}` на `POST /api/v1/trip-invitations/accept`. При перезагрузке страницы пользователь может снова открыть исходную ссылку. Успешный ответ содержит ID поездки и роль.
+- Для формы редактирования сначала сделайте GET карточки и прочитайте `response.headers.get("ETag")`. Отправьте это значение без изменений в `If-Match` на PATCH. Сохраните новый `ETag` из ответа. При `412` загрузите свежие данные и дайте пользователю сверить их с черновиком. `428` означает, что PATCH пришёл без версии.
+- `GET /members` доступен участникам. Владелец управляет ссылками, ролями и удалением. Редактор и наблюдатель могут выйти через `DELETE /members/me`. `403` означает нехватку прав, `404` — недоступную поездку или недействительную ссылку. Открытая поездка после отзыва доступа может оставаться на экране до следующего запроса. При отказе очистите её данные из локального состояния.
+- Личные фотографии остаются доступны только владельцу. Для общих расходов, маршрутов и списков вещей права будут согласованы с Викой отдельно.
 
 ## Фотографии путешествий
 
@@ -206,7 +251,9 @@ const objectUrl = URL.createObjectURL(await image.blob());
   "description": "Постоянная выставка",
   "address": "Музейная улица, 1",
   "average_rating": null,
-  "review_count": 0
+  "review_count": 0,
+  "coordinates": null,
+  "photo": null
 }
 ```
 
@@ -219,7 +266,41 @@ const objectUrl = URL.createObjectURL(await image.blob());
 - `city_id` должен указывать на существующий город и передаётся строкой. PATCH принимает `name`, `description` и `address`. Описание и адрес можно очистить через `null`.
 - Операции записи возвращают `401` без действующей сессии и `403` для роли `user`. Отсутствующая достопримечательность возвращает `404`, неверные поля — `422`.
 - `average_rating` и `review_count` вычисляются по уже сохранённым оценкам. Маршруты добавления отзывов и избранного остаются в плане.
-- Для будущих карт используйте `id` как ключ достопримечательности и `city_id` для связи с географическим справочником. `address` может отсутствовать и предназначен для отображения. Координаты и геокодирование пока не входят в контракт.
+- Для выбора поездок используйте `GET /api/v1/countries` и `GET /api/v1/cities?country_id=2`. После [импорта](CATALOG_IMPORT.md) в каталоге будут 249 стран и территорий, 50 городов и 200 достопримечательностей с координатами и фото.
+- Страны, города и достопримечательности возвращают `coordinates` и `photo`. Для фото используйте относительный `photo.content_url`, рядом покажите `author`, дополнительный `credit` при наличии, лицензию со ссылкой `license_url` и ссылку на исходный файл `source_url`. Метаданные — обычный текст. Для записей без фото используйте заглушку. `address` может отсутствовать.
+
+## Интерактивные карты
+
+Для карты профиля запросите `/api/v1/users/me/map` с Bearer JWT. Поле `countries` включает все страны пользователя, а `visited_cities` — только города из поездок со статусом `visited`. Пример:
+
+```json
+{
+  "countries": [
+    {"id":"2","code":"FR","name":"Франция","statuses":["visited","planned"],"display_status":"visited"}
+  ],
+  "visited_cities": [
+    {"id":"2","country_id":"2","country_code":"FR","name":"Париж","region":"Иль-де-Франс",
+     "coordinates":{"latitude":48.856667,"longitude":2.352222}}
+  ]
+}
+```
+
+Для карты поездки запросите `/api/v1/trips/42/map?limit=20&offset=0`. Ответ содержит `trip_id`, `status`, `countries`, `cities` и `attractions`. Последнее поле — страница `{items,total,limit,offset}`. Города и страны приходят целиком на каждой странице. Пример `attractions.items[0]`:
+
+```json
+{
+  "id":"7",
+  "city_id":"2",
+  "name":"Эйфелева башня",
+  "address":null,
+  "coordinates":{"latitude":48.858297,"longitude":2.294478}
+}
+```
+
+- Для маркера Leaflet используйте `L.marker([point.coordinates.latitude, point.coordinates.longitude])`. Если `coordinates` равно `null`, показывайте запись в списке: у неё пока нет точки на карте. Для подписей, поступающих из API, задавайте текст через `textContent`.
+- Для окрашивания стран загрузите отдельный GeoJSON с разрешённым для проекта использованием и сопоставьте ISO alpha-2 из его свойств с `countries[].code`. В `L.geoJSON` выбирайте стиль по `display_status`. Приоритет — `visited`, затем `planned`, затем `wishlist`. Поле `statuses` позволяет реализовать фильтры по всем статусам. [Руководство Leaflet по GeoJSON](https://leafletjs.com/examples/geojson/)
+- Для подложки можно использовать `https://tile.openstreetmap.org/{z}/{x}/{y}.png` при соблюдении политики OSM. Показывайте видимую атрибуцию © OpenStreetMap contributors и соблюдайте ограничения на загрузку и кэширование тайлов. TravelBook выдаёт только данные поездок и координаты. [Правила использования тайлов OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/)
+- Координаты привязаны к ID записи в SQL Server. Для записи без точки API возвращает `null`. Справочники карт не обращаются к внешним источникам при запросе.
 
 ## React и CORS
 
@@ -269,5 +350,5 @@ AUTH_ALLOWED_ORIGINS=http://127.0.0.1:8000,http://127.0.0.1:5173,http://127.0.0.
 ```
 
 - Список задаётся точными origins без пути и завершающего слеша. Порт 8000 включён для Swagger и его CSRF-проверки. После редактирования `.env` перезапустите backend.
-- Для указанных origins разрешены запросы с cookie, методы GET, POST, PATCH и DELETE, заголовки `Authorization`, `Content-Type` и `X-CSRF-Protection`. Preflight `OPTIONS` обрабатывает middleware. JavaScript может прочитать `Retry-After`. Refresh-cookie обслуживает браузер.
+- Для указанных origins разрешены запросы с cookie, методы GET, POST, PATCH и DELETE, заголовки `Authorization`, `Content-Type`, `If-Match` и `X-CSRF-Protection`. Preflight `OPTIONS` обрабатывает middleware. JavaScript может прочитать `ETag` и `Retry-After`. Refresh-cookie обслуживает браузер.
 - Если API запущен на другом компьютере в локальной сети, используйте dev-прокси React к backend и относительные запросы `/api/v1/…`. Укажите адрес удалённого API только в настройке прокси, а browser origin React добавьте в `AUTH_ALLOWED_ORIGINS` на backend. Сервер backend должен слушать доступный интерфейс этой сети. Основной сценарий для Ксюши — запуск обоих приложений на её компьютере.

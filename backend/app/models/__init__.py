@@ -9,6 +9,7 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     ForeignKey,
+    FetchedValue,
     Identity,
     Index,
     DECIMAL,
@@ -18,12 +19,17 @@ from sqlalchemy import (
     Uuid,
     text,
 )
-from sqlalchemy.dialects.mssql import BINARY, BIT, DATETIME2, NVARCHAR, TIME
+from sqlalchemy.dialects.mssql import BINARY, BIT, DATETIME2, NVARCHAR, TIME, TIMESTAMP, VARBINARY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
 
 BINARY_COLLATION = "Latin1_General_100_BIN2"
+COORDINATE_CHECK = (
+    "(latitude IS NULL AND longitude IS NULL) OR "
+    "(latitude IS NOT NULL AND longitude IS NOT NULL "
+    "AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180)"
+)
 
 
 class User(Base):
@@ -84,6 +90,7 @@ class AuthSession(Base):
 class Country(Base):
     __tablename__ = "countries"
     __table_args__ = (
+        CheckConstraint(COORDINATE_CHECK, name="ck_countries_coordinates"),
         UniqueConstraint("code", name="uq_countries_code"),
         CheckConstraint(
             "DATALENGTH(code) = 2 AND code LIKE '[A-Z][A-Z]'",
@@ -94,6 +101,9 @@ class Country(Base):
     id: Mapped[int] = mapped_column(BigInteger, Identity(start=1, increment=1), primary_key=True)
     code: Mapped[str] = mapped_column(String(2, collation=BINARY_COLLATION))
     name: Mapped[str] = mapped_column(NVARCHAR(120))
+    description: Mapped[str | None] = mapped_column(NVARCHAR(None))
+    latitude: Mapped[Decimal | None] = mapped_column(DECIMAL(9, 6))
+    longitude: Mapped[Decimal | None] = mapped_column(DECIMAL(9, 6))
 
     cities: Mapped[list[City]] = relationship(
         back_populates="country", passive_deletes="all"
@@ -103,6 +113,8 @@ class Country(Base):
 class City(Base):
     __tablename__ = "cities"
     __table_args__ = (
+        CheckConstraint(COORDINATE_CHECK, name="ck_cities_coordinates"),
+        Index("ux_cities_geoname_id", "geoname_id", unique=True, mssql_where=text("geoname_id IS NOT NULL")),
         UniqueConstraint("country_id", "region", "name", name="uq_cities_country_id_region_name"),
     )
 
@@ -113,6 +125,10 @@ class City(Base):
         nullable=False,
     )
     name: Mapped[str] = mapped_column(NVARCHAR(120))
+    description: Mapped[str | None] = mapped_column(NVARCHAR(None))
+    latitude: Mapped[Decimal | None] = mapped_column(DECIMAL(9, 6))
+    longitude: Mapped[Decimal | None] = mapped_column(DECIMAL(9, 6))
+    geoname_id: Mapped[int | None] = mapped_column(BigInteger)
     region: Mapped[str] = mapped_column(NVARCHAR(120), server_default=text("N''"))
 
     country: Mapped[Country] = relationship(back_populates="cities")
@@ -128,6 +144,8 @@ class Attraction(Base):
     __tablename__ = "attractions"
     __table_args__ = (
         Index("ix_attractions_city_id", "city_id"),
+        CheckConstraint(COORDINATE_CHECK, name="ck_attractions_coordinates"),
+        Index("ux_attractions_wikidata_qid", "wikidata_qid", unique=True, mssql_where=text("wikidata_qid IS NOT NULL")),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(start=1, increment=1), primary_key=True)
@@ -139,6 +157,9 @@ class Attraction(Base):
     name: Mapped[str] = mapped_column(NVARCHAR(160))
     description: Mapped[str | None] = mapped_column(NVARCHAR(None))
     address: Mapped[str | None] = mapped_column(NVARCHAR(240))
+    latitude: Mapped[Decimal | None] = mapped_column(DECIMAL(9, 6))
+    longitude: Mapped[Decimal | None] = mapped_column(DECIMAL(9, 6))
+    wikidata_qid: Mapped[str | None] = mapped_column(String(24, collation=BINARY_COLLATION))
 
     city: Mapped[City] = relationship(back_populates="attractions")
     favorites: Mapped[list[Favorite]] = relationship(
@@ -150,6 +171,54 @@ class Attraction(Base):
     plan_items: Mapped[list[TripPlanItem]] = relationship(
         back_populates="attraction", passive_deletes="all"
     )
+
+
+class CatalogPhoto(Base):
+    __tablename__ = "catalog_photos"
+    __table_args__ = (
+        CheckConstraint(
+            "(CASE WHEN country_id IS NULL THEN 0 ELSE 1 END + "
+            "CASE WHEN city_id IS NULL THEN 0 ELSE 1 END + "
+            "CASE WHEN attraction_id IS NULL THEN 0 ELSE 1 END) = 1",
+            name="ck_catalog_photos_one_subject",
+        ),
+        CheckConstraint("DATALENGTH(image) BETWEEN 1 AND 2097152", name="ck_catalog_photos_image_size"),
+        CheckConstraint(
+            "media_type IN ('image/jpeg', 'image/png', 'image/webp')",
+            name="ck_catalog_photos_media_type",
+        ),
+        Index("ux_catalog_photos_country_id", "country_id", unique=True, mssql_where=text("country_id IS NOT NULL")),
+        Index("ux_catalog_photos_city_id", "city_id", unique=True, mssql_where=text("city_id IS NOT NULL")),
+        Index("ux_catalog_photos_attraction_id", "attraction_id", unique=True, mssql_where=text("attraction_id IS NOT NULL")),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(start=1, increment=1), primary_key=True)
+    country_id: Mapped[int | None] = mapped_column(
+        BigInteger,
+        ForeignKey("countries.id", name="fk_catalog_photos_country_id", ondelete="CASCADE", onupdate="NO ACTION")
+    )
+    city_id: Mapped[int | None] = mapped_column(
+        BigInteger,
+        ForeignKey("cities.id", name="fk_catalog_photos_city_id", ondelete="CASCADE", onupdate="NO ACTION")
+    )
+    attraction_id: Mapped[int | None] = mapped_column(
+        BigInteger,
+        ForeignKey("attractions.id", name="fk_catalog_photos_attraction_id", ondelete="CASCADE", onupdate="NO ACTION")
+    )
+    commons_page_id: Mapped[int] = mapped_column(BigInteger)
+    title: Mapped[str] = mapped_column(NVARCHAR(300))
+    author: Mapped[str] = mapped_column(NVARCHAR(1024))
+    credit: Mapped[str | None] = mapped_column(NVARCHAR(2048))
+    license_code: Mapped[str] = mapped_column(String(40))
+    license_url: Mapped[str] = mapped_column(String(240))
+    source_url: Mapped[str] = mapped_column(String(2048))
+    original_sha1: Mapped[str] = mapped_column(String(40))
+    file_timestamp: Mapped[str] = mapped_column(String(24))
+    verified_at: Mapped[date] = mapped_column(Date)
+    depiction: Mapped[str | None] = mapped_column(String(24))
+    media_type: Mapped[str] = mapped_column(String(20))
+    image_sha256: Mapped[str] = mapped_column(String(64))
+    image: Mapped[bytes] = mapped_column(VARBINARY, deferred=True)
 
 
 class Favorite(Base):
@@ -243,6 +312,9 @@ class Trip(Base):
     currency: Mapped[str] = mapped_column(String(3, collation=BINARY_COLLATION))
     created_at: Mapped[datetime] = mapped_column(DATETIME2(precision=3), server_default=text("SYSUTCDATETIME()"))
     updated_at: Mapped[datetime] = mapped_column(DATETIME2(precision=3), server_default=text("SYSUTCDATETIME()"))
+    row_version: Mapped[bytes] = mapped_column(
+        TIMESTAMP, server_default=FetchedValue(), server_onupdate=FetchedValue()
+    )
 
     user: Mapped[User] = relationship(back_populates="trips")
     city_links: Mapped[list[TripCity]] = relationship(
@@ -260,6 +332,60 @@ class Trip(Base):
     expenses: Mapped[list[Expense]] = relationship(
         back_populates="trip", passive_deletes="all"
     )
+
+
+class TripMember(Base):
+    __tablename__ = "trip_members"
+    __table_args__ = (
+        CheckConstraint("role IN ('editor', 'viewer') AND DATALENGTH(role) = 6", name="ck_trip_members_role"),
+        Index("ix_trip_members_user_trip", "user_id", "trip_id"),
+    )
+
+    trip_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("trips.id", name="fk_trip_members_trip_id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.id", name="fk_trip_members_user_id", ondelete="NO ACTION"), primary_key=True
+    )
+    role: Mapped[str] = mapped_column(String(6, collation=BINARY_COLLATION))
+    joined_at: Mapped[datetime] = mapped_column(DATETIME2(precision=3), server_default=text("SYSUTCDATETIME()"))
+
+
+class TripInvitation(Base):
+    __tablename__ = "trip_invitations"
+    __table_args__ = (
+        UniqueConstraint("token_hash", name="uq_trip_invitations_token_hash"),
+        CheckConstraint("role IN ('editor', 'viewer') AND DATALENGTH(role) = 6", name="ck_trip_invitations_role"),
+        CheckConstraint("role = 'viewer' OR recipient_user_id IS NOT NULL", name="ck_trip_invitations_target"),
+        CheckConstraint(
+            "(accepted_at IS NULL AND accepted_by IS NULL) OR "
+            "(accepted_at IS NOT NULL AND accepted_by IS NOT NULL AND revoked_at IS NULL "
+            "AND (recipient_user_id IS NULL OR accepted_by = recipient_user_id))",
+            name="ck_trip_invitations_acceptance",
+        ),
+        CheckConstraint("expires_at > created_at", name="ck_trip_invitations_expiry"),
+        Index("ix_trip_invitations_trip_expiry", "trip_id", "expires_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(start=1, increment=1), primary_key=True)
+    trip_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("trips.id", name="fk_trip_invitations_trip_id", ondelete="CASCADE")
+    )
+    created_by: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.id", name="fk_trip_invitations_created_by", ondelete="NO ACTION")
+    )
+    recipient_user_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("users.id", name="fk_trip_invitations_recipient", ondelete="NO ACTION")
+    )
+    accepted_by: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("users.id", name="fk_trip_invitations_accepted_by", ondelete="NO ACTION")
+    )
+    role: Mapped[str] = mapped_column(String(6, collation=BINARY_COLLATION))
+    token_hash: Mapped[bytes] = mapped_column(BINARY(32))
+    created_at: Mapped[datetime] = mapped_column(DATETIME2(precision=3))
+    expires_at: Mapped[datetime] = mapped_column(DATETIME2(precision=3))
+    accepted_at: Mapped[datetime | None] = mapped_column(DATETIME2(precision=3))
+    revoked_at: Mapped[datetime | None] = mapped_column(DATETIME2(precision=3))
 
 
 class TripCity(Base):

@@ -1,0 +1,20 @@
+AS|National Park of American Samoa|Tutuila|Pago Pago
+BF|Grand Mosque of Bobo-Dioulasso|Bobo-Dioulasso|Ouagadougou
+BV|Bouvet Island
+CH|Matterhorn|Lake Lucerne|Old City of Bern
+CV|Cidade Velha|Pico do Fogo
+CY|Paphos Archaeological Park|Kourion
+DO|Alcázar de Colón|Ciudad Colonial (Santo Domingo)
+GM|Kunta Kinteh Island|Abuko Nature Reserve
+GU|Tumon|Two Lovers Point
+HK|Victoria Peak|Tian Tan Buddha
+HM|Mawson Peak|Heard Island and McDonald Islands
+HT|Citadelle Laferrière|Sans-Souci Palace
+IO|Diego Garcia|Chagos Archipelago
+MD|Orheiul Vechi|Soroca Fort
+MP|Saipan|Managaha
+NP|Kathmandu Durbar Square|Swayambhunath|Boudhanath
+SC|Anse Source d'Argent|Vallée de Mai|La Digue
+SJ|Longyearbyen|Jan Mayen
+UM|Midway Atoll|Wake Island|Palmyra Atoll
+UZ|Registan|Samarkand|Itchan Kala

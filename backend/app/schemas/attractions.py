@@ -3,6 +3,8 @@ from typing import Annotated, Self
 from pydantic import BaseModel, ConfigDict, StringConstraints, ValidationInfo, field_validator, model_validator
 
 from app.schemas.common import DatabaseId
+from app.schemas.catalog import CatalogPhotoResponse
+from app.schemas.maps import Coordinates
 
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
@@ -54,6 +56,8 @@ class AttractionResponse(BaseModel):
     address: str | None
     average_rating: float | None
     review_count: int
+    coordinates: Coordinates | None
+    photo: CatalogPhotoResponse | None
 
 
 class AttractionPage(BaseModel):
