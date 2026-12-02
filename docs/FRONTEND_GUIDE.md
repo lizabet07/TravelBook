@@ -45,6 +45,16 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 | `POST /api/v1/auth/refresh` | `200 TokenResponse` и новая refresh-cookie | Действующая refresh-cookie, заголовок CSRF, без тела |
 | `POST /api/v1/auth/logout` | `204`, отзыв сессии и удаление cookie | Refresh-cookie при наличии, заголовок CSRF, без тела |
 | `GET /api/v1/users/me` | `200 User` | `Authorization: Bearer <access_token>` |
+| `GET /api/v1/trips` | `200 Page<Trip>`, только свои | Bearer JWT и параметры списка |
+| `POST /api/v1/trips` | `201 Trip` | Bearer JWT и JSON путешествия |
+| `GET /api/v1/trips/{trip_id}` | `200 Trip` | Bearer JWT и ID своего путешествия |
+| `PATCH /api/v1/trips/{trip_id}` | `200 Trip` | Bearer JWT, ID своего путешествия и изменяемые поля |
+| `DELETE /api/v1/trips/{trip_id}` | `204`, без тела | Bearer JWT и ID своего путешествия |
+| `GET /api/v1/attractions` | `200 Page<Attraction>` | Публично, параметры поиска и списка |
+| `GET /api/v1/attractions/{attraction_id}` | `200 Attraction` | Публично, ID достопримечательности |
+| `POST /api/v1/attractions` | `201 Attraction` | Bearer JWT администратора и JSON достопримечательности |
+| `PATCH /api/v1/attractions/{attraction_id}` | `200 Attraction` | Bearer JWT администратора, ID и изменяемые поля |
+| `DELETE /api/v1/attractions/{attraction_id}` | `204`, без тела | Bearer JWT администратора и ID |
 
 Документационные маршруты FastAPI также доступны. `GET /docs` открывает Swagger UI, `GET /redoc` — ReDoc, `GET /openapi.json` — описание OpenAPI. `GET /docs/oauth2-redirect` служит внутренней страницей Swagger UI.
 
@@ -55,10 +65,8 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 | Функция | Пути |
 | --- | --- |
 | Справочники | `/countries`, `/countries/{country_id}`, `/cities`, `/cities/{city_id}`, `/expense-categories` |
-| Каталог и поиск | `/attractions`, `/attractions/{attraction_id}` |
 | Избранное | `/favorites`, `/favorites/{attraction_id}` |
 | Оценки и отзывы | `/attractions/{attraction_id}/reviews`, `/reviews/{review_id}` |
-| Путешествия и поиск | `/trips`, `/trips/{trip_id}` |
 | Фотографии | Под `/trips/{trip_id}` доступны в плане `/photos`, `/photos/{photo_id}`, `/photos/{photo_id}/content` |
 | План по дням | Под `/trips/{trip_id}` запланированы `/plan-items` и `/plan-items/{item_id}` |
 | Список вещей | Под `/trips/{trip_id}` запланированы `/packing-items` и `/packing-items/{item_id}` |
@@ -98,6 +106,76 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 Занятый email даёт `409`, неверные данные входа или истёкшая сессия — `401`, отклонённая CSRF-проверка — `403`. При `429` используйте `Retry-After` как задержку повторной попытки в секундах.
+
+## Путешествия
+
+Все операции требуют `Authorization: Bearer <access_token>`. Для создания отправьте на `POST /api/v1/trips`:
+
+```json
+{
+  "title": "Две столицы",
+  "status": "planned",
+  "description": "Весенняя поездка",
+  "start_date": "2027-04-03",
+  "end_date": "2027-04-10",
+  "budget": "850.00",
+  "currency": "EUR",
+  "city_ids": ["1", "2"]
+}
+```
+
+Пример HTTP 201. Такой же формат возвращают GET и PATCH для отдельной поездки:
+
+```json
+{
+  "id": "42",
+  "title": "Две столицы",
+  "status": "planned",
+  "description": "Весенняя поездка",
+  "start_date": "2027-04-03",
+  "end_date": "2027-04-10",
+  "budget": "850.00",
+  "currency": "EUR",
+  "city_ids": ["1", "2"],
+  "created_at": "2026-12-02T09:00:00Z",
+  "updated_at": "2026-12-02T09:00:00Z"
+}
+```
+
+- Статусы для интерфейса — `wishlist` («Хочу посетить»), `planned` («Запланировано»), `visited` («Посещено»). Для `wishlist` обе даты можно оставить пустыми. Для остальных статусов обе даты обязательны. Дата окончания должна быть не раньше начала.
+- Все ID передаются строками. `city_ids` содержит хотя бы один существующий город и уникальные ID. Пока API справочников запланирован, для интеграционных проверок используйте ID из своей локальной базы после заполнения. Бюджет передаётся строкой с двумя знаками после точки, от `"0.00"` до `"9999999999.99"`, или как `null`. Валюта — код ISO 4217 в верхнем регистре.
+- PATCH принимает только изменяемые поля. Например, `{"description":null,"city_ids":["2"]}` очищает описание и заменяет весь список городов одним. Даты и бюджет также можно очищать через `null`, если итоговые данные поездки валидны.
+- Для списка используйте `GET /api/v1/trips?q=Париж&status=planned&limit=20&offset=0`. Параметры запроса удобнее формировать через `URLSearchParams`. Поиск охватывает название поездки, города и страны. `country_id` и `city_id` применяются совместно. Результаты сортируются по возрастанию ID, а `total` — количество найденных поездок до пагинации. Например, поиск без совпадений возвращает `{"items":[],"total":0,"limit":20,"offset":0}`.
+- `401` означает, что требуется вход или обновление сессии. `404` возвращается для отсутствующей или чужой поездки. `422` означает неверные данные. `409` возможен, если изменение дат или городов конфликтует с существующим планом, либо если у путешествия уже есть расходы и меняется валюта.
+
+## Каталог достопримечательностей
+
+Для публичного списка используйте `GET /api/v1/attractions?q=музей&country_id=1&city_id=2&limit=20&offset=0`. Параметры необязательны. Поиск выполняется по названию без учёта регистра. Фильтры по городу и стране применяются вместе. Список сортируется по возрастанию ID, `total` — количество найденных записей до пагинации.
+
+Пример одной записи из `items` или ответа `GET /api/v1/attractions/42`:
+
+```json
+{
+  "id": "42",
+  "city_id": "2",
+  "name": "Исторический музей",
+  "description": "Постоянная выставка",
+  "address": "Музейная улица, 1",
+  "average_rating": null,
+  "review_count": 0
+}
+```
+
+Для добавления отправьте `POST /api/v1/attractions` с JWT администратора и JSON:
+
+```json
+{"city_id":"2","name":"Исторический музей","address":"Музейная улица, 1"}
+```
+
+- `city_id` должен указывать на существующий город и передаётся строкой. PATCH принимает `name`, `description` и `address`. Описание и адрес можно очистить через `null`.
+- Операции записи возвращают `401` без действующей сессии и `403` для роли `user`. Отсутствующая достопримечательность возвращает `404`, неверные поля — `422`.
+- `average_rating` и `review_count` вычисляются по уже сохранённым оценкам. Маршруты добавления отзывов и избранного остаются в плане.
+- Для будущих карт используйте `id` как ключ достопримечательности и `city_id` для связи с географическим справочником. `address` может отсутствовать и предназначен для отображения. Координаты и геокодирование пока не входят в контракт.
 
 ## React и CORS
 
@@ -147,5 +225,5 @@ AUTH_ALLOWED_ORIGINS=http://127.0.0.1:8000,http://127.0.0.1:5173,http://127.0.0.
 ```
 
 - Список задаётся точными origins без пути и завершающего слеша. Порт 8000 включён для Swagger и его CSRF-проверки. После редактирования `.env` перезапустите backend.
-- Для указанных origins разрешены запросы с cookie, методы GET и POST, заголовки `Authorization`, `Content-Type` и `X-CSRF-Protection`. Preflight `OPTIONS` обрабатывает middleware. JavaScript может прочитать `Retry-After`. Refresh-cookie обслуживает браузер.
+- Для указанных origins разрешены запросы с cookie, методы GET, POST, PATCH и DELETE, заголовки `Authorization`, `Content-Type` и `X-CSRF-Protection`. Preflight `OPTIONS` обрабатывает middleware. JavaScript может прочитать `Retry-After`. Refresh-cookie обслуживает браузер.
 - Если API запущен на другом компьютере в локальной сети, используйте dev-прокси React к backend и относительные запросы `/api/v1/…`. Укажите адрес удалённого API только в настройке прокси, а browser origin React добавьте в `AUTH_ALLOWED_ORIGINS` на backend. Сервер backend должен слушать доступный интерфейс этой сети. Основной сценарий для Ксюши — запуск обоих приложений на её компьютере.
