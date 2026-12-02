@@ -1,4 +1,5 @@
 .venv/
+.travelbook-photos/
 venv/
 .env
 .env.*
