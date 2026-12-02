@@ -1,18 +1,13 @@
-import os
 from datetime import timedelta
-from secrets import token_hex
 from typing import Annotated
 from uuid import uuid4
 
 import pytest
 from fastapi import Depends, Response
 from fastapi.testclient import TestClient
-from sqlalchemy import select, text, update
-from sqlalchemy.orm import Session
-from starlette.datastructures import State
+from sqlalchemy import select, update
 
 from app import security
-from app.db import get_db, get_engine
 from app.dependencies import require_admin
 from app.errors import ApiError
 from app.models import AuthSession, User
@@ -32,40 +27,6 @@ def bearer(token: str) -> dict[str, str]:
 
 def new_user() -> dict[str, str]:
     return {"email": f"test-{uuid4().hex}@example.com", "password": PASSWORD, "display_name": "  Test User  "}
-
-
-@pytest.fixture
-def configured_app(monkeypatch):
-    monkeypatch.setenv("AUTH_ENV", "local")
-    monkeypatch.setenv("AUTH_JWT_SECRET", token_hex(32))
-    monkeypatch.setattr(app, "state", State({
-        "auth_allowed_origins": [ORIGIN],
-        "login_limiter": security.LoginLimiter(),
-    }))
-    security.signing_key.cache_clear()
-    yield app
-    security.signing_key.cache_clear()
-
-
-@pytest.fixture
-def sql_client(configured_app, monkeypatch):
-    if os.getenv("TRAVELBOOK_SQL_TESTS") != "1":
-        pytest.skip("Set TRAVELBOOK_SQL_TESTS=1 to run against your local TravelBook database")
-    with get_engine().connect() as connection:
-        transaction = connection.begin()
-        try:
-            assert connection.execute(text("SELECT DB_NAME()")).scalar_one() == "TravelBook"
-            assert connection.execute(text("SELECT version_num FROM dbo.alembic_version")).scalar_one() == "0002"
-
-            def testing_db():
-                with Session(bind=connection, join_transaction_mode="rollback_only") as session:
-                    yield session
-
-            monkeypatch.setitem(configured_app.dependency_overrides, get_db, testing_db)
-            with TestClient(configured_app, base_url=ORIGIN) as client:
-                yield client, connection
-        finally:
-            transaction.rollback()
 
 
 def test_swagger_lists_auth_routes(configured_app):
