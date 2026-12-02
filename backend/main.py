@@ -1,10 +1,30 @@
 from fastapi import FastAPI, Response, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from starlette.exceptions import HTTPException
 
+from app import security
 from app.db import get_engine
+from app.errors import handle_database_error, handle_http_error, handle_validation_error
+from app.routers.auth import router as auth_router
 
 app = FastAPI(title="TravelBook")
+app.state.auth_allowed_origins = security.allowed_origins()
+app.state.login_limiter = security.LoginLimiter()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=app.state.auth_allowed_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type", "X-CSRF-Protection"],
+    expose_headers=["Retry-After"],
+)
+app.add_exception_handler(HTTPException, handle_http_error)
+app.add_exception_handler(RequestValidationError, handle_validation_error)
+app.add_exception_handler(SQLAlchemyError, handle_database_error)
+app.include_router(auth_router)
 
 
 @app.get("/")

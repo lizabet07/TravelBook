@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, time
 from decimal import Decimal
+from uuid import UUID
 
 from sqlalchemy import (
     BigInteger,
@@ -14,9 +15,10 @@ from sqlalchemy import (
     SmallInteger,
     String,
     UniqueConstraint,
+    Uuid,
     text,
 )
-from sqlalchemy.dialects.mssql import BIT, DATETIME2, NVARCHAR, TIME
+from sqlalchemy.dialects.mssql import BINARY, BIT, DATETIME2, NVARCHAR, TIME
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -54,6 +56,29 @@ class User(Base):
     reviews: Mapped[list[Review]] = relationship(
         back_populates="user", passive_deletes="all"
     )
+
+
+    auth_sessions: Mapped[list[AuthSession]] = relationship(
+        back_populates="user", passive_deletes="all"
+    )
+
+
+class AuthSession(Base):
+    __tablename__ = "auth_sessions"
+    __table_args__ = (
+        Index("ix_auth_sessions_user_id", "user_id"),
+        Index("ix_auth_sessions_expires_at", "expires_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("users.id", name="fk_auth_sessions_user_id", ondelete="CASCADE", onupdate="NO ACTION"),
+    )
+    refresh_hash: Mapped[bytes] = mapped_column(BINARY(32))
+    expires_at: Mapped[datetime] = mapped_column(DATETIME2(precision=3))
+    revoked_at: Mapped[datetime | None] = mapped_column(DATETIME2(precision=3))
+    user: Mapped[User] = relationship(back_populates="auth_sessions")
 
 
 class Country(Base):

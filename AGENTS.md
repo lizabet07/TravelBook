@@ -32,6 +32,8 @@ backend/
 │   ├── models/        # общие ORM-модели
 │   ├── schemas/       # схемы запросов и ответов по функциям
 │   ├── routers/       # маршрутизаторы FastAPI по функциям
+│   ├── services/      # операции предметной области и транзакции
+│   ├── security.py    # пароли, JWT, cookie и CSRF-защита
 │   └── dependencies.py # общие зависимости доступа
 ├── alembic.ini
 ├── migrations/       # env.py и versions/

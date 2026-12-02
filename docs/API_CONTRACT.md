@@ -45,8 +45,10 @@
 
 | Метод и путь | Вход | Успех | Доступ |
 | --- | --- | --- | --- |
-| `POST /auth/register` | `email, password, display_name`; пароль 8–128 символов | `201 User` | Все |
-| `POST /auth/login` | `email, password` | `200 {access_token, token_type: "bearer", expires_in}`, срок в секундах | Все |
+| `POST /auth/register` | `email, password, display_name`. Пароль 8–128 символов. Email приводится к нижнему регистру. `role` запрещено. | `201 User` с ролью `user`, `409` при занятом email | Все |
+| `POST /auth/login` | `email, password` и `X-CSRF-Protection: 1` | `200 {access_token, token_type: "bearer", expires_in}` и refresh-cookie. При превышении лимита `429` с `Retry-After` в секундах. | Все |
+| `POST /auth/refresh` | Refresh-cookie и `X-CSRF-Protection: 1`, без тела | `200` в формате входа и новая refresh-cookie. Недействительная сессия или повторное предъявление старого токена возвращают `401`. | Действующая сессия с текущим refresh-токеном |
+| `POST /auth/logout` | Refresh-cookie при наличии и `X-CSRF-Protection: 1`, без тела | `204`, отзыв распознанной сессии и удаление cookie. Допускается повторный вызов. | Все |
 | `GET /users/me` | — | `200 User` | Вход |
 | `GET /trips` | Query `q?, status?, country_id?, city_id?`, пагинация | `200 Page<Trip>`, только свои | Вход |
 | `POST /trips` | `title, status, currency, city_ids`; `description?, start_date?, end_date?, budget?`. Массив городов непустой, без повторов | `201 Trip` | Вход |
@@ -57,6 +59,14 @@
 | `POST /trips/{trip_id}/photos` | `multipart/form-data`: `file` JPEG, PNG или WebP до 10 МиБ, `caption?` | `201 Photo`; ошибки `413` по размеру, `415` по формату | Владелец |
 | `GET /trips/{trip_id}/photos/{photo_id}/content` | ID путешествия и фото | `200`, байты файла с соответствующим `Content-Type` | Владелец |
 | `DELETE /trips/{trip_id}/photos/{photo_id}` | ID путешествия и фото | `204` | Владелец |
+
+### Сессии и интеграция frontend
+
+- Access JWT действует до 15 минут. В каждом защищённом запросе проверяются подпись, срок, активная сессия и текущая роль пользователя из базы.
+- Refresh JWT хранится в cookie с `HttpOnly`, `SameSite=Strict` и путём `/api/v1/auth`. В production добавляется `Secure`, cookie называется `__Secure-travelbook_refresh`. При явном локальном режиме HTTP используется `travelbook_refresh`. Сессия действует до семи дней с момента входа. Ротация сохраняет исходный срок.
+- Для входа, обновления и выхода frontend посылает `credentials: "include"` и `X-CSRF-Protection: 1`. При наличии `Origin` сервер сверяет его со списком разрешённых источников. Frontend и API должны быть на одном сайте, чтобы браузер отправлял `SameSite=Strict` cookie. Допустимы разные порты, если используется один хост и протокол.
+- Access JWT хранится в памяти frontend и отправляется в заголовке `Authorization: Bearer <access_token>`. После перезагрузки страницы запросите новый access JWT через `refresh`. Согласовывайте вызовы `refresh` между вкладками. Повторное предъявление старого подписанного токена отзывает всю сессию, включая ранее выданные access JWT.
+- При `401` от `refresh` очистите состояние пользователя и предложите повторный вход. При выходе дождитесь `204` и очистите access JWT. Ошибки авторизации возвращаются в общем формате. Возможные коды включают `invalid_credentials`, `invalid_session`, `csrf_rejected`, `email_in_use`, `forbidden` и `rate_limited`.
 
 ### Каталог достопримечательностей
 
@@ -126,7 +136,7 @@
 
 | Функция | Маршруты |
 | --- | --- |
-| Пользователи и роли | `/auth/register`, `/auth/login`, `/users/me`, правила доступа к каталогу и модерации |
+| Пользователи, роли и сессии | `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/users/me`, правила доступа к каталогу и модерации |
 | Страны и города | `/countries`, `/cities` и маршруты изменения справочников |
 | Путешествия, даты, бюджет, описание, статусы и поиск | `/trips`, `/trips/{trip_id}` |
 | Фотографии | Вложенные маршруты `/photos`, включая скачивание |

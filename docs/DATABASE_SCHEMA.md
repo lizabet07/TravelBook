@@ -2,6 +2,8 @@
 
 Схема Microsoft SQL Server включает 13 таблиц для личных путешествий и общего каталога. У путешествия один владелец, один или несколько городов назначения и одна валюта. Избранное и отзывы относятся к достопримечательностям. Фотографии принадлежат путешествиям. Контракт доступа и форматы запросов описаны в [API_CONTRACT.md](API_CONTRACT.md).
 
+Ревизия `0002` добавляет четырнадцатую таблицу проекта, `auth_sessions`. Служебная таблица Alembic учитывается отдельно.
+
 ## Условные обозначения
 
 - Все столбцы обязательны, кроме явно помеченных `NULL`.
@@ -22,6 +24,18 @@
 | `reviews` | `id` ID, `user_id bigint`, `attraction_id bigint`, `rating smallint` от 1 до 5, `comment nvarchar(max) NULL`, `created_at`, `updated_at`. Уникально сочетание `(user_id, attraction_id)`. | `user_id → users.id`, CASCADE. `attraction_id → attractions.id`, CASCADE. |
 
 Пароль хранится только как хеш. Регистрация назначает роль `user`. Учётная запись администратора подготавливается при развёртывании. Средняя оценка и число отзывов вычисляются по `reviews`.
+
+### Сессии авторизации
+
+| Поле `auth_sessions` | Тип и ограничения |
+| --- | --- |
+| `id` | `uniqueidentifier PRIMARY KEY`, UUID назначается приложением |
+| `user_id` | `bigint NOT NULL`, ссылка на `users.id` с `ON DELETE CASCADE` и `ON UPDATE NO ACTION` |
+| `refresh_hash` | `binary(32) NOT NULL`, SHA-256 текущего refresh JWT |
+| `expires_at` | `datetime2(3) NOT NULL`, UTC, фиксируется при входе |
+| `revoked_at` | `datetime2(3) NULL`, UTC |
+
+Индексы по `user_id` и `expires_at` поддерживают поиск сессий пользователя и выборку просроченных сессий. Пароли хешируются Argon2id. Refresh-токен хранится только в виде хеша, access JWT в базе не хранится. Для ротации и отзыва строка сессии читается с `UPDLOCK` в транзакции. Новый каскад `users → auth_sessions` заканчивается в таблице сессий.
 
 ## Путешествия и личные данные
 
@@ -49,7 +63,7 @@
 
 | Родительская таблица | Действия при удалении |
 | --- | --- |
-| `users` | `CASCADE` в `trips`, `favorites`, `reviews`. Через `trips` удаляются дочерние записи путешествий. |
+| `users` | `CASCADE` в `trips`, `favorites`, `reviews`, `auth_sessions`. Через `trips` удаляются дочерние записи путешествий. |
 | `trips` | `CASCADE` в `trip_cities`, `trip_photos`, `trip_plan_items`, `packing_items`, `expenses`. |
 | `attractions` | `CASCADE` в `favorites` и `reviews`. `SET NULL` в допускающем `NULL` поле `trip_plan_items.attraction_id`. |
 | `countries`, `cities`, `expense_categories` | `NO ACTION` для всех ссылок на эти справочники. |
@@ -84,4 +98,4 @@
 
 ## Модели и миграции
 
-Для всех 13 таблиц применяются декларативные модели SQLAlchemy с единой `Base.metadata`. Alembic использует эту метаинформацию для генерации черновиков миграций, которые Вика проверяет перед применением. Схема создаётся и изменяется миграциями Alembic. Размещение моделей, сессии и миграций описано в [AGENTS.md](../AGENTS.md).
+Для всех 14 таблиц проекта применяются декларативные модели SQLAlchemy с единой `Base.metadata`. Alembic использует эту метаинформацию для генерации черновиков миграций, которые Вика проверяет перед применением. Схема создаётся и изменяется миграциями Alembic. Размещение моделей, сессии и миграций описано в [AGENTS.md](../AGENTS.md).
