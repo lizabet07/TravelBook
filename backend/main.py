@@ -10,9 +10,11 @@ from app.db import get_engine
 from app.errors import handle_database_error, handle_http_error, handle_validation_error
 from app.routers.attractions import router as attractions_router
 from app.routers.auth import router as auth_router
+from app.routers.photos import router as photos_router
 from app.routers.trips import router as trips_router
+from app.services.photos import photo_cleanup_lifespan
 
-app = FastAPI(title="TravelBook")
+app = FastAPI(title="TravelBook", lifespan=photo_cleanup_lifespan)
 app.state.auth_allowed_origins = security.allowed_origins()
 app.state.login_limiter = security.LoginLimiter()
 app.add_middleware(
@@ -29,6 +31,7 @@ app.add_exception_handler(SQLAlchemyError, handle_database_error)
 app.include_router(auth_router)
 app.include_router(trips_router)
 app.include_router(attractions_router)
+app.include_router(photos_router)
 
 
 @app.get("/")

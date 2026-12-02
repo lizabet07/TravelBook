@@ -7,8 +7,11 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.errors import ApiError
 from app.models import Attraction, City, Country, Expense, Trip, TripCity, TripPlanItem
+from app.photo_storage import PhotoStorage
 from app.schemas.trips import TripCreate, TripFilters, TripPage, TripPatch, TripResponse
+from app.services.photos import delete_trip_with_photos
 from app.services.search import contains_text
+from app.services.trip_access import owned_trip
 
 
 def trip_response(trip: Trip, city_ids: set[int] | None = None) -> TripResponse:
@@ -73,18 +76,8 @@ def list_trips(db: Session, user_id: int, filters: TripFilters) -> TripPage:
     )
 
 
-def owned_trip(db: Session, user_id: int, trip_id: int, *, for_update: bool = False) -> Trip:
-    query = (
-        select(Trip)
-        .options(selectinload(Trip.city_links))
-        .where(Trip.id == trip_id, Trip.user_id == user_id)
-    )
-    if for_update:
-        query = query.with_hint(Trip, "WITH (UPDLOCK, ROWLOCK)", dialect_name="mssql")
-    trip = db.scalar(query)
-    if trip is None:
-        raise ApiError(404, "trip_not_found", "Trip not found")
-    return trip
+def get_trip(db: Session, user_id: int, trip_id: int) -> TripResponse:
+    return trip_response(owned_trip(db, user_id, trip_id, load_cities=True))
 
 
 def check_dates(status: str, start: date | None, end: date | None) -> None:
@@ -144,7 +137,7 @@ def check_existing_plans(
 
 
 def update_trip(db: Session, user_id: int, trip_id: int, data: TripPatch) -> TripResponse:
-    trip = owned_trip(db, user_id, trip_id, for_update=True)
+    trip = owned_trip(db, user_id, trip_id, for_update=True, load_cities=True)
     fields = data.model_dump(exclude={"city_ids"}, exclude_unset=True)
     start = fields.get("start_date", trip.start_date)
     end = fields.get("end_date", trip.end_date)
@@ -176,6 +169,5 @@ def update_trip(db: Session, user_id: int, trip_id: int, data: TripPatch) -> Tri
     return result
 
 
-def delete_trip(db: Session, user_id: int, trip_id: int) -> None:
-    db.delete(owned_trip(db, user_id, trip_id, for_update=True))
-    db.commit()
+def delete_trip(db: Session, storage: PhotoStorage, user_id: int, trip_id: int) -> None:
+    delete_trip_with_photos(db, storage, owned_trip(db, user_id, trip_id, for_update=True))

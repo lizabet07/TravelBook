@@ -12,11 +12,14 @@ def valid_id(value: str) -> str:
 DatabaseId = Annotated[str, StringConstraints(strict=True, pattern=r"^[0-9]{1,19}$"), AfterValidator(valid_id)]
 
 
-class GeographicFilters(BaseModel):
+class Pagination(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    limit: int = Field(default=20, ge=1, le=100)
+    offset: int = Field(default=0, ge=0)
+
+
+class GeographicFilters(Pagination):
     q: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
     country_id: DatabaseId | None = None
     city_id: DatabaseId | None = None
-    limit: int = Field(default=20, ge=1, le=100)
-    offset: int = Field(default=0, ge=0)

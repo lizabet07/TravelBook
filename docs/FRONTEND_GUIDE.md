@@ -50,6 +50,10 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 | `GET /api/v1/trips/{trip_id}` | `200 Trip` | Bearer JWT и ID своего путешествия |
 | `PATCH /api/v1/trips/{trip_id}` | `200 Trip` | Bearer JWT, ID своего путешествия и изменяемые поля |
 | `DELETE /api/v1/trips/{trip_id}` | `204`, без тела | Bearer JWT и ID своего путешествия |
+| `GET /api/v1/trips/{trip_id}/photos` | `200 Page<Photo>` | Bearer JWT владельца и параметры пагинации |
+| `POST /api/v1/trips/{trip_id}/photos` | `201 Photo` | Bearer JWT владельца, `multipart/form-data` с файлом и подписью |
+| `GET /api/v1/trips/{trip_id}/photos/{photo_id}/content` | `200`, байты изображения | Bearer JWT владельца, ID поездки и фотографии |
+| `DELETE /api/v1/trips/{trip_id}/photos/{photo_id}` | `204`, без тела | Bearer JWT владельца, ID поездки и фотографии |
 | `GET /api/v1/attractions` | `200 Page<Attraction>` | Публично, параметры поиска и списка |
 | `GET /api/v1/attractions/{attraction_id}` | `200 Attraction` | Публично, ID достопримечательности |
 | `POST /api/v1/attractions` | `201 Attraction` | Bearer JWT администратора и JSON достопримечательности |
@@ -67,7 +71,6 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 | Справочники | `/countries`, `/countries/{country_id}`, `/cities`, `/cities/{city_id}`, `/expense-categories` |
 | Избранное | `/favorites`, `/favorites/{attraction_id}` |
 | Оценки и отзывы | `/attractions/{attraction_id}/reviews`, `/reviews/{review_id}` |
-| Фотографии | Под `/trips/{trip_id}` доступны в плане `/photos`, `/photos/{photo_id}`, `/photos/{photo_id}/content` |
 | План по дням | Под `/trips/{trip_id}` запланированы `/plan-items` и `/plan-items/{item_id}` |
 | Список вещей | Под `/trips/{trip_id}` запланированы `/packing-items` и `/packing-items/{item_id}` |
 | Расходы | Под `/trips/{trip_id}` запланированы `/expenses`, `/expenses/{expense_id}` и `/expense-summary` |
@@ -147,6 +150,47 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 - PATCH принимает только изменяемые поля. Например, `{"description":null,"city_ids":["2"]}` очищает описание и заменяет весь список городов одним. Даты и бюджет также можно очищать через `null`, если итоговые данные поездки валидны.
 - Для списка используйте `GET /api/v1/trips?q=Париж&status=planned&limit=20&offset=0`. Параметры запроса удобнее формировать через `URLSearchParams`. Поиск охватывает название поездки, города и страны. `country_id` и `city_id` применяются совместно. Результаты сортируются по возрастанию ID, а `total` — количество найденных поездок до пагинации. Например, поиск без совпадений возвращает `{"items":[],"total":0,"limit":20,"offset":0}`.
 - `401` означает, что требуется вход или обновление сессии. `404` возвращается для отсутствующей или чужой поездки. `422` означает неверные данные. `409` возможен, если изменение дат или городов конфликтует с существующим планом, либо если у путешествия уже есть расходы и меняется валюта.
+
+## Фотографии путешествий
+
+Фотографии принадлежат владельцу поездки. Для списка используйте `GET /api/v1/trips/{trip_id}/photos?limit=20&offset=0`. Ответ содержит `items`, `total`, `limit` и `offset`. Пример записи:
+
+```json
+{
+  "id": "17",
+  "caption": "Вид на город",
+  "created_at": "2026-12-02T09:00:00Z",
+  "content_url": "/api/v1/trips/42/photos/17/content"
+}
+```
+
+Для загрузки передайте один `file` в `FormData` и при необходимости `caption` до 240 символов. Браузер сам выставит `Content-Type` с multipart boundary. Сервер определяет формат по содержимому. Допустимы JPEG, PNG и WebP с размером до 10 МиБ. Сервер также ограничивает общий размер декодированных кадров 40 миллионами пикселей. `413` означает превышение одного из лимитов, `415` — неподдерживаемый или повреждённый файл.
+
+```javascript
+const form = new FormData();
+form.append("file", file);
+if (caption) form.append("caption", caption);
+const authorization = { Authorization: `Bearer ${accessToken}` };
+
+const response = await fetch(`${api}/api/v1/trips/${tripId}/photos`, {
+  method: "POST",
+  headers: authorization,
+  body: form,
+});
+if (!response.ok) throw new Error((await response.json()).error.message);
+const photo = await response.json();
+
+const image = await fetch(new URL(photo.content_url, api), {
+  headers: authorization,
+});
+if (!image.ok) throw new Error("Не удалось загрузить фотографию");
+const objectUrl = URL.createObjectURL(await image.blob());
+// Передайте objectUrl в src. Вызовите URL.revokeObjectURL(objectUrl) при замене фото или размонтировании.
+```
+
+`content_url` относительный и защищённый. Передавайте JWT заголовком при запросе байтов. Для удаления используйте `DELETE /api/v1/trips/{trip_id}/photos/{photo_id}`. При удалении поездки все её фотографии также удаляются. Чужая поездка, отсутствующее фото и фото из другой поездки возвращают `404`.
+
+Для локального запуска используется закрытая папка `.travelbook-photos` в корне проекта. При необходимости измените `PHOTO_STORAGE_DIR` в backend `.env` и перезапустите сервер. Папку хранилища держите вне статических ресурсов React и вне Git.
 
 ## Каталог достопримечательностей
 

@@ -1,9 +1,8 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Query, Response
 
-from app.dependencies import DbSession, current_user
-from app.models import User
+from app.dependencies import CurrentUser, DbSession, PhotoStore
 from app.schemas.auth import ErrorResponse
 from app.schemas.common import DatabaseId
 from app.schemas.trips import TripCreate, TripFilters, TripPage, TripPatch, TripResponse
@@ -19,7 +18,6 @@ router = APIRouter(
         503: {"model": ErrorResponse, "description": "Database unavailable"},
     },
 )
-CurrentUser = Annotated[User, Depends(current_user)]
 NOT_FOUND = {"model": ErrorResponse, "description": "Trip not found"}
 
 
@@ -35,7 +33,7 @@ def create_trip(data: TripCreate, db: DbSession, user: CurrentUser) -> TripRespo
 
 @router.get("/{trip_id}", responses={404: NOT_FOUND})
 def get_trip(trip_id: DatabaseId, db: DbSession, user: CurrentUser) -> TripResponse:
-    return trips.trip_response(trips.owned_trip(db, user.id, int(trip_id)))
+    return trips.get_trip(db, user.id, int(trip_id))
 
 
 @router.patch(
@@ -47,6 +45,6 @@ def update_trip(trip_id: DatabaseId, data: TripPatch, db: DbSession, user: Curre
 
 
 @router.delete("/{trip_id}", status_code=204, responses={404: NOT_FOUND})
-def delete_trip(trip_id: DatabaseId, db: DbSession, user: CurrentUser) -> Response:
-    trips.delete_trip(db, user.id, int(trip_id))
+def delete_trip(trip_id: DatabaseId, db: DbSession, user: CurrentUser, storage: PhotoStore) -> Response:
+    trips.delete_trip(db, storage, user.id, int(trip_id))
     return Response(status_code=204)
