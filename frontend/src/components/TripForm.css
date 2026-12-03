@@ -202,3 +202,47 @@
 .trip-modal::-webkit-scrollbar-track {
   background: transparent;
 }
+
+.selected-cities {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.selected-cities > span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #344c36;
+}
+
+.selected-cities-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.selected-city {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  background: #e4ebdd;
+  border-radius: 9px;
+  color: #526f49;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.selected-city button {
+  display: grid;
+  place-items: center;
+  padding: 3px;
+  border: none;
+  background: transparent;
+  color: #66855d;
+  cursor: pointer;
+}
+
+.selected-city button:hover {
+  color: #a65353;
+}

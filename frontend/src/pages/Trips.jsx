@@ -8,10 +8,21 @@ import {
   CircleCheck,
   Search,
   Wallet,
-  Compass
+  Compass,
+  MapPin,
+  Pencil,
+  Trash2,
+  Plus
 } from 'lucide-react'
 
-import { getTrips } from '../api/trips'
+import {
+  getTrips,
+  getTripForEdit,
+  deleteTrip
+} from '../api/trips'
+
+import { getCountries, getCities } from '../api/catalog'
+import { API_URL } from '../api/client'
 import TripForm from '../components/TripForm'
 import './Trips.css'
 
@@ -35,8 +46,26 @@ function formatDate(date) {
     .toLocaleDateString('ru-RU')
 }
 
+function formatBudget(budget, currency) {
+  if (budget == null) return 'Бюджет не указан'
+
+  try {
+    return new Intl.NumberFormat('ru-RU', {
+      style: 'currency',
+      currency
+    }).format(Number(budget))
+  } catch {
+    return `${budget} ${currency}`
+  }
+}
+
 function Trips({ token }) {
   const [showForm, setShowForm] = useState(false)
+  const [editing, setEditing] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [actionError, setActionError] = useState('')
+
+  const [reload, setReload] = useState(0)
   const [status, setStatus] = useState('')
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
@@ -44,7 +73,42 @@ function Trips({ token }) {
   const [response, setResponse] = useState(null)
   const [error, setError] = useState(null)
 
+  const [countries, setCountries] = useState([])
+  const [cities, setCities] = useState([])
+  const [catalogError, setCatalogError] = useState('')
+
   const limit = 20
+
+  // Загружаем справочники
+
+  useEffect(() => {
+    if (!token) return
+
+    let active = true
+
+    Promise.all([
+      getCountries(),
+      getCities()
+    ])
+      .then(([countryData, cityData]) => {
+        if (!active) return
+
+        setCountries(countryData)
+        setCities(cityData)
+        setCatalogError('')
+      })
+      .catch(() => {
+        if (active) {
+          setCatalogError('Не удалось загрузить фотографии и названия мест')
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [token])
+
+  // Загружаем путешествия
 
   useEffect(() => {
     if (!token) return
@@ -72,7 +136,7 @@ function Trips({ token }) {
     return () => {
       active = false
     }
-  }, [token, status, query, offset])
+  }, [token, status, query, offset, reload])
 
   function changeFilter(value) {
     if (value === status && offset === 0) return
@@ -100,6 +164,89 @@ function Trips({ token }) {
     setOffset(value)
   }
 
+  function refreshTrips() {
+    setResponse(null)
+    setError(null)
+    setReload(prev => prev + 1)
+  }
+
+  function openCreateForm() {
+    setEditing(null)
+    setActionError('')
+    setShowForm(true)
+  }
+
+  function closeForm() {
+    setShowForm(false)
+    setEditing(null)
+  }
+
+  function handleSaved() {
+    closeForm()
+    setStatus('')
+    setSearch('')
+    setQuery('')
+    setOffset(0)
+    refreshTrips()
+  }
+
+  // Редактирование путешествия
+
+  async function handleEdit(trip) {
+    if (busy) return
+
+    setBusy(true)
+    setActionError('')
+
+    try {
+      const result = await getTripForEdit(token, trip.id)
+
+      setEditing(result)
+      setShowForm(true)
+    } catch (err) {
+      setActionError(
+        err.status === 401
+          ? 'Сессия истекла. Войди в аккаунт снова.'
+          : 'Не удалось открыть путешествие для редактирования.'
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // Удаление путешествия
+
+  async function handleDelete(trip) {
+    if (busy) return
+
+    const confirmed = window.confirm(
+      `Удалить путешествие «${trip.title}»? Его личные фотографии также будут удалены.`
+    )
+
+    if (!confirmed) return
+
+    setBusy(true)
+    setActionError('')
+
+    try {
+      await deleteTrip(token, trip.id)
+
+      if (response?.items.length === 1 && offset > 0) {
+        setOffset(Math.max(0, offset - limit))
+      }
+
+      refreshTrips()
+    } catch (err) {
+      setActionError(
+        err.status === 401
+          ? 'Сессия истекла. Войди в аккаунт снова.'
+          : 'Не удалось удалить путешествие.'
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
   if (!token) {
     return (
       <div className="profile-guest">
@@ -116,8 +263,15 @@ function Trips({ token }) {
 
   return (
     <div className="trips-page">
+
       {showForm && (
-        <TripForm onClose={() => setShowForm(false)} />
+        <TripForm
+          token={token}
+          initialTrip={editing?.data}
+          etag={editing?.etag}
+          onClose={closeForm}
+          onSaved={handleSaved}
+        />
       )}
 
       <div className="page-header">
@@ -128,11 +282,23 @@ function Trips({ token }) {
 
         <button
           className="new-trip-button"
-          onClick={() => setShowForm(true)}
+          onClick={openCreateForm}
+          disabled={busy}
         >
-          + Новая поездка
+          <Plus size={19} />
+          Новая поездка
         </button>
       </div>
+
+      {actionError && (
+        <div className="auth-error" role="alert">
+          {actionError}
+        </div>
+      )}
+
+      {catalogError && (
+        <p className="trips-count">{catalogError}</p>
+      )}
 
       <div className="trips-toolbar">
 
@@ -174,6 +340,7 @@ function Trips({ token }) {
 
       {error ? (
         <div className="trips-empty">
+
           <h2>Не удалось загрузить путешествия</h2>
 
           <p>
@@ -182,11 +349,19 @@ function Trips({ token }) {
               : 'Проверь подключение к серверу.'}
           </p>
 
-          {error.status === 401 && (
+          {error.status === 401 ? (
             <Link to="/login" className="primary-button">
               Войти
             </Link>
+          ) : (
+            <button
+              className="new-trip-button"
+              onClick={refreshTrips}
+            >
+              Повторить
+            </button>
           )}
+
         </div>
       ) : !response ? (
         <div className="trips-empty">
@@ -211,10 +386,7 @@ function Trips({ token }) {
               : 'Здесь будут храниться все твои путешествия.'}
           </p>
 
-          <Link
-            to="/wheel"
-            className="primary-button"
-          >
+          <Link to="/wheel" className="primary-button">
             <Compass size={19} />
             Вдохновиться путешествием
           </Link>
@@ -228,61 +400,186 @@ function Trips({ token }) {
 
           <div className="trips-grid">
 
-            {response.items.map(trip => (
-              <article
-                className="trip-card"
-                key={trip.id}
-              >
+            {response.items.map(trip => {
 
-                <div className="trip-cover">
-                  <Compass size={60} />
-                </div>
+              const tripCities = trip.city_ids
+                .map(id => cities.find(city => city.id === id))
+                .filter(Boolean)
 
-                <div className="trip-content">
+              const firstCity = tripCities[0]
 
-                  <span
-                    className={`trip-status ${trip.status}`}
-                  >
-                    {trip.status === 'wishlist' && (
-                      <Heart size={15} />
+              const country = countries.find(
+                item => item.id === firstCity?.country_id
+              )
+
+              const photo = firstCity?.photo || country?.photo
+
+              const locationNames = tripCities.map(city => {
+                const cityCountry = countries.find(
+                  item => item.id === city.country_id
+                )
+
+                return [city.name, cityCountry?.name]
+                  .filter(Boolean)
+                  .join(', ')
+              })
+
+              const canEdit =
+                trip.access_role === 'owner' ||
+                trip.access_role === 'editor'
+
+              const canDelete =
+                trip.access_role === 'owner'
+
+              return (
+                <article className="trip-card" key={trip.id}>
+
+                  <div className="trip-cover">
+
+                    <Compass size={60} />
+
+                    {photo?.content_url && (
+                      <img
+                        key={photo.content_url}
+                        src={`${API_URL}${photo.content_url}`}
+                        alt={firstCity?.photo
+                          ? firstCity.name
+                          : country?.name || 'Путешествие'}
+                        loading="lazy"
+                        onError={e => {
+                          e.currentTarget.style.display = 'none'
+                        }}
+                      />
                     )}
 
-                    {trip.status === 'planned' && (
-                      <CalendarDays size={15} />
-                    )}
-
-                    {trip.status === 'visited' && (
-                      <CircleCheck size={15} />
-                    )}
-
-                    {statuses[trip.status]}
-                  </span>
-
-                  <h2>{trip.title}</h2>
-
-                  <p>
-                    {trip.description || 'Описание пока не добавлено'}
-                  </p>
-
-                  <div className="trip-info">
-                    <CalendarDays size={18} />
-
-                    {formatDate(trip.start_date)}
-                    {' — '}
-                    {formatDate(trip.end_date)}
                   </div>
 
-                  <div className="trip-info">
-                    <Wallet size={18} />
+                  {photo && (
+                    <div className="trip-photo-credit">
 
-                    {trip.budget != null
-                      ? `${trip.budget} ${trip.currency}`
-                      : 'Бюджет не указан'}
+                      Фото: {photo.author}
+
+                      {photo.credit && (
+                        <> · {photo.credit}</>
+                      )}
+
+                      {' · '}
+
+                      <a
+                        href={photo.license_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {photo.license_code}
+                      </a>
+
+                      {' · '}
+
+                      <a
+                        href={photo.source_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Источник
+                      </a>
+
+                    </div>
+                  )}
+
+                  <div className="trip-content">
+
+                    <span className={`trip-status ${trip.status}`}>
+
+                      {trip.status === 'wishlist' && (
+                        <Heart size={15} />
+                      )}
+
+                      {trip.status === 'planned' && (
+                        <CalendarDays size={15} />
+                      )}
+
+                      {trip.status === 'visited' && (
+                        <CircleCheck size={15} />
+                      )}
+
+                      {statuses[trip.status]}
+
+                    </span>
+
+                    <h2>{trip.title}</h2>
+
+                    {locationNames.length > 0 && (
+                      <div className="trip-info trip-location">
+                        <MapPin size={18} />
+                        <span>{locationNames.join(' · ')}</span>
+                      </div>
+                    )}
+
+                    <p>
+                      {trip.description || 'Описание пока не добавлено'}
+                    </p>
+
+                    <div className="trip-info">
+                      <CalendarDays size={18} />
+
+                      {formatDate(trip.start_date)}
+                      {' — '}
+                      {formatDate(trip.end_date)}
+                    </div>
+
+                    <div className="trip-info">
+                      <Wallet size={18} />
+
+                      {formatBudget(trip.budget, trip.currency)}
+                    </div>
+
+                    <div className="trip-card-actions">
+
+                      {canEdit && (
+                        <button
+                          className="trip-edit-button"
+                          onClick={() => handleEdit(trip)}
+                          disabled={busy}
+                        >
+                          <Pencil size={17} />
+                          Редактировать
+                        </button>
+                      )}
+
+                      {canDelete && (
+                        <button
+                          className="trip-delete-button"
+                          onClick={() => handleDelete(trip)}
+                          disabled={busy}
+                          title="Удалить путешествие"
+                          aria-label="Удалить путешествие"
+                        >
+                          <Trash2 size={19} />
+                        </button>
+                      )}
+
+                    </div>
+
+                    <details className="trip-details">
+                      <summary>Подробнее</summary>
+
+                      <p>Города: {locationNames.join(' · ') || 'Нет данных'}</p>
+                      <p>Валюта: {trip.currency}</p>
+                      <p>
+                        Доступ: {
+                          {
+                            owner: 'Владелец',
+                            editor: 'Редактор',
+                            viewer: 'Наблюдатель'
+                          }[trip.access_role]
+                        }
+                      </p>
+                    </details>
+
                   </div>
-
-                </div>
-              </article>
-            ))}
+                </article>
+              )
+            })}
 
           </div>
 

@@ -1,21 +1,93 @@
-
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { X, Plane, MapPin } from 'lucide-react'
+import { getCountries, getCities } from '../api/catalog'
 import './TripForm.css'
+import { createTrip, updateTrip, getTripForEdit } from '../api/trips'
 
-function TripForm({ onClose }) {
+function TripForm({ onClose, token, onSaved, initialTrip, etag }) {
+  const isEditing = !!initialTrip
+
   const [form, setForm] = useState({
-    title: '',
-    description: '',
-    status: 'planned',
-    start_date: '',
-    end_date: '',
-    budget: '',
-    currency: 'RUB',
-    city_ids: []
+    title: initialTrip?.title || '',
+    description: initialTrip?.description || '',
+    status: initialTrip?.status || 'planned',
+    start_date: initialTrip?.start_date || '',
+    end_date: initialTrip?.end_date || '',
+    budget: initialTrip?.budget ?? '',
+    currency: initialTrip?.currency || 'RUB',
+    city_ids: [...(initialTrip?.city_ids || [])]
   })
 
   const [error, setError] = useState('')
+  const [conflict, setConflict] = useState(null)
+  const [saving, setSaving] = useState(false)
+
+  const [countries, setCountries] = useState([])
+  const [cities, setCities] = useState([])
+  const [countryId, setCountryId] = useState('')
+  const [catalogLoading, setCatalogLoading] = useState(true)
+  const [catalogError, setCatalogError] = useState('')
+
+  useEffect(() => {
+    let active = true
+
+    Promise.all([
+      getCountries(),
+      getCities()
+    ])
+      .then(([countryData, cityData]) => {
+        if (!active) return
+
+        setCountries(
+          countryData.sort((a, b) =>
+            a.name.localeCompare(b.name, 'ru')
+          )
+        )
+
+        setCities(
+          cityData.sort((a, b) =>
+            a.name.localeCompare(b.name, 'ru')
+          )
+        )
+      })
+      .catch(() => {
+        if (active) {
+          setCatalogError('Не удалось загрузить каталог')
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setCatalogLoading(false)
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const availableCities = cities.filter(
+    city => city.country_id === countryId
+  )
+
+  function addCity(cityId) {
+    if (!cityId) return
+
+    setForm(prev => ({
+      ...prev,
+      city_ids: [...new Set([...prev.city_ids, cityId])]
+    }))
+
+    setError('')
+  }
+
+  function removeCity(cityId) {
+    setForm(prev => ({
+      ...prev,
+      city_ids: prev.city_ids.filter(id => id !== cityId)
+    }))
+  }
+
 
   function handleChange(event) {
     const { name, value } = event.target
@@ -28,11 +100,29 @@ function TripForm({ onClose }) {
     setError('')
   }
 
-  function handleSubmit(event) {
+
+  async function handleSubmit(event) {
     event.preventDefault()
+
+    if (saving) return
+
+    setError('')
 
     if (!form.title.trim()) {
       setError('Введи название путешествия')
+      return
+    }
+
+    if (form.city_ids.length === 0) {
+      setError('Выбери хотя бы один город')
+      return
+    }
+
+    if (
+      form.status !== 'wishlist' &&
+      (!form.start_date || !form.end_date)
+    ) {
+      setError('Укажи даты путешествия')
       return
     }
 
@@ -45,20 +135,64 @@ function TripForm({ onClose }) {
       return
     }
 
-    if (form.budget !== '' && Number(form.budget) < 0) {
-      setError('Бюджет не может быть отрицательным')
+    if (
+      form.budget !== '' &&
+      (
+        !Number.isFinite(Number(form.budget)) ||
+        Number(form.budget) < 0 ||
+        Number(form.budget) > 9999999999.99
+      )
+    ) {
+      setError('Укажи корректный бюджет')
       return
     }
 
-    setError(
-      'Сохранение станет доступно после подключения выбора городов.'
-    )
+    const data = {
+      title: form.title.trim(),
+      description: form.description.trim() || null,
+      status: form.status,
+      start_date: form.start_date || null,
+      end_date: form.end_date || null,
+      budget: form.budget === ''
+        ? null
+        : Number(form.budget).toFixed(2),
+      currency: form.currency,
+      city_ids: form.city_ids
+    }
+
+    setSaving(true)
+
+    try {
+      const trip = isEditing
+        ? await updateTrip(token, initialTrip.id, data, etag)
+        : await createTrip(token, data)
+
+      onSaved(trip)
+    } catch (err) {
+      if (err.status === 401) {
+        setError('Сессия истекла. Войди в аккаунт снова.')
+      } else if (err.status === 412 || err.status === 428) {
+        try {
+          const latest = await getTripForEdit(token, initialTrip.id)
+          setConflict(latest.data)
+          setError('Путешествие изменилось. Сверь новые данные со своим черновиком.')
+        } catch {
+          setError('Не удалось получить актуальную версию путешествия.')
+        }
+      } else if (err.status === 422) {
+        setError('Проверь правильность введённых данных.')
+      } else {
+        setError(err.message || 'Не удалось создать путешествие')
+      }
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
     <div
       className="trip-modal-overlay"
-      onClick={onClose}
+      onClick={saving ? undefined : onClose}
     >
       <section
         className="trip-modal"
@@ -77,14 +211,16 @@ function TripForm({ onClose }) {
             type="button"
             className="trip-close"
             aria-label="Закрыть форму"
-            onClick={onClose}
+            onClick={saving ? undefined : onClose}
           >
             <X size={24} />
           </button>
         </div>
 
         <h2 id="trip-form-title">
-          Новое путешествие
+          {isEditing
+            ? 'Редактирование путешествия'
+            : 'Новое путешествие'}
         </h2>
 
         <p className="trip-modal-subtitle">
@@ -107,28 +243,102 @@ function TripForm({ onClose }) {
             />
           </label>
 
+
           <div className="trip-form-row">
 
             <label>
               Страна
-              <select disabled defaultValue="">
-                <option value="">Выбери страну</option>
+
+              <select
+                value={countryId}
+                onChange={e => setCountryId(e.target.value)}
+                disabled={catalogLoading || !!catalogError}
+              >
+                <option value="">
+                  {catalogLoading
+                    ? 'Загрузка стран...'
+                    : 'Выбери страну'}
+                </option>
+
+                {countries.map(country => (
+                  <option key={country.id} value={country.id}>
+                    {country.name}
+                  </option>
+                ))}
               </select>
             </label>
 
             <label>
-              Город
-              <select disabled defaultValue="">
+              Добавить город
+
+              <select
+                value=""
+                onChange={e => addCity(e.target.value)}
+                disabled={
+                  !countryId ||
+                  catalogLoading ||
+                  !!catalogError ||
+                  availableCities.length === 0
+                }
+              >
                 <option value="">Выбери город</option>
+
+                {availableCities
+                  .filter(city => !form.city_ids.includes(city.id))
+                  .map(city => (
+                    <option key={city.id} value={city.id}>
+                      {city.name}
+                    </option>
+                  ))}
               </select>
             </label>
 
           </div>
 
-          <div className="trip-form-note">
-            <MapPin size={17} />
-            Выбор городов скоро будет доступен
-          </div>
+          {catalogError && (
+            <div className="auth-error" role="alert">
+              {catalogError}
+            </div>
+          )}
+
+          {countryId && availableCities.length === 0 && (
+            <div className="trip-form-note">
+              <MapPin size={17} />
+              В каталоге пока нет городов этой страны
+            </div>
+          )}
+
+          {form.city_ids.length > 0 && (
+            <div className="selected-cities">
+
+              <span>Города путешествия:</span>
+
+              <div className="selected-cities-list">
+
+                {form.city_ids.map(id => {
+                  const city = cities.find(item => item.id === id)
+
+                  return (
+                    <div className="selected-city" key={id}>
+                      <MapPin size={15} />
+
+                      {city?.name || id}
+
+                      <button
+                        type="button"
+                        onClick={() => removeCity(id)}
+                        aria-label={`Удалить ${city?.name || id}`}
+                      >
+                        <X size={15} />
+                      </button>
+                    </div>
+                  )
+                })}
+
+              </div>
+
+            </div>
+          )}
 
           <label>
             Статус путешествия
@@ -229,12 +439,30 @@ function TripForm({ onClose }) {
             </div>
           )}
 
+          {conflict && (
+            <div className="trip-form-note">
+              <div>
+                <strong>Актуальная версия путешествия:</strong>
+                <p>{conflict.title}</p>
+                <p>Описание: {conflict.description || 'Нет'}</p>
+                <p>Статус: {conflict.status}</p>
+                <p>Начало: {conflict.start_date || 'Не указано'}</p>
+                <p>Окончание: {conflict.end_date || 'Не указано'}</p>
+                <p>Бюджет: {conflict.budget} {conflict.currency}</p>
+                <p>Города: {conflict.city_ids.map(id =>
+                  cities.find(city => city.id === id)?.name || id
+                ).join(', ')}</p>
+                <p>Сохрани нужные изменения отдельно и открой форму заново.</p>
+              </div>
+            </div>
+          )}
+
           <div className="trip-form-actions">
 
             <button
               type="button"
               className="trip-cancel-button"
-              onClick={onClose}
+              onClick={saving ? undefined : onClose}
             >
               Отмена
             </button>
@@ -242,8 +470,13 @@ function TripForm({ onClose }) {
             <button
               type="submit"
               className="trip-save-button"
+              disabled={saving || catalogLoading || !!catalogError || !!conflict}
             >
-              Создать путешествие
+              {saving
+                ? 'Сохраняем...'
+                : isEditing
+                  ? 'Сохранить изменения'
+                  : 'Создать путешествие'}
             </button>
 
           </div>

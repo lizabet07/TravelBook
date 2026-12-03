@@ -256,3 +256,136 @@
 .new-trip-button:hover {
   background: #526f49;
 }
+.trips-page .trip-card {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+}
+
+.trips-page .trip-cover {
+  position: relative;
+  height: 190px;
+  flex-shrink: 0;
+}
+
+.trips-page .trip-content {
+  position: relative;
+  inset: auto;
+  height: auto;
+  padding: 22px;
+  background: #ffffff;
+  color: #283b2b;
+  flex: 1;
+}
+
+/* Фотографии путешествий */
+
+.trips-page .trip-cover {
+  position: relative;
+  overflow: hidden;
+  height: 220px;
+}
+
+.trips-page .trip-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.trips-page .trip-card:hover .trip-cover img {
+  transform: scale(1.04);
+}
+
+.trip-photo-credit {
+  padding: 8px 15px;
+  background: #f7f9f5;
+  color: #788574;
+  font-size: 10px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.trip-photo-credit a {
+  color: #526f49;
+  text-decoration: underline;
+}
+
+.trip-location {
+  color: #66855d;
+  font-weight: 600;
+}
+
+.new-trip-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+
+/* Кнопки управления */
+
+.trip-card-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 23px;
+  padding-top: 18px;
+  border-top: 1px solid #e8ede4;
+}
+
+.trip-edit-button,
+.trip-delete-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.trip-edit-button {
+  flex: 1;
+  border: 1px solid #dce5d8;
+  background: #f5f7f2;
+  color: #526f49;
+}
+
+.trip-edit-button:hover {
+  background: #e4ebdd;
+}
+
+.trip-delete-button {
+  border: 1px solid #ead5d5;
+  background: #fcf3f3;
+  color: #a65353;
+}
+
+.trip-delete-button:hover {
+  background: #f7e5e5;
+}
+
+.trip-card-actions button:disabled,
+.new-trip-button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.trip-details {
+  margin-top: 18px;
+  color: #66855d;
+  font-size: 13px;
+}
+
+.trip-details summary {
+  cursor: pointer;
+  font-weight: 600;
+}

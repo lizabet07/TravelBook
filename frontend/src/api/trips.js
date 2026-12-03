@@ -1,7 +1,6 @@
 
 import { request } from './client'
 
-// Получение списка путешествий
 export function getTrips(token, filters = {}) {
   const params = new URLSearchParams()
 
@@ -18,14 +17,19 @@ export function getTrips(token, filters = {}) {
   })
 }
 
-// Получение одного путешествия
 export function getTrip(token, id) {
   return request(`/trips/${id}`, {
     token
   })
 }
 
-// Создание путешествия
+export function getTripForEdit(token, id) {
+  return request(`/trips/${id}`, {
+    token,
+    includeMeta: true
+  })
+}
+
 export function createTrip(token, data) {
   return request('/trips', {
     method: 'POST',
@@ -34,16 +38,15 @@ export function createTrip(token, data) {
   })
 }
 
-// Редактирование путешествия
-export function updateTrip(token, id, data) {
+export function updateTrip(token, id, data, etag) {
   return request(`/trips/${id}`, {
     method: 'PATCH',
     token,
-    data
+    data,
+    etag
   })
 }
 
-// Удаление путешествия
 export function deleteTrip(token, id) {
   return request(`/trips/${id}`, {
     method: 'DELETE',
