@@ -15,7 +15,7 @@ def test_swagger_lists_trip_methods(configured_app):
     assert set(paths[TRIPS]) == {"get", "post"}
     assert set(paths[f"{TRIPS}/{{trip_id}}"]) == {"get", "patch", "delete"}
     assert {parameter["name"] for parameter in paths[TRIPS]["get"]["parameters"]} == {
-        "q", "status", "country_id", "city_id", "limit", "offset"
+        "q", "status", "country_id", "city_id", "limit", "offset", "scope"
     }
 
 
@@ -39,7 +39,7 @@ def test_trip_crud_and_city_replacement(sql_client, geography, sign_in):
     assert trip["city_ids"] == [geography["moscow"], geography["paris"]]
     assert trip["created_at"].endswith("Z") and trip["updated_at"].endswith("Z")
     assert client.get(path, headers=owner).json() == trip
-    updated = client.patch(path, headers=owner, json={
+    updated = client.patch(path, headers={**owner, "If-Match": created.headers["etag"]}, json={
         "status": "visited",
         "budget": None,
         "description": None,
@@ -129,13 +129,16 @@ def test_trip_validation_uses_persisted_fields_in_patch(sql_client, geography, s
     assert client.get(TRIPS, headers=owner).json()["total"] == 0
     trip = client.post(TRIPS, headers=owner, json=body).raise_for_status().json()
     path = f"{TRIPS}/{trip['id']}"
+    headers = {**owner, "If-Match": client.get(path, headers=owner).headers["etag"]}
     for fields in ({}, {"title": None}, {"city_ids": []}, {"status": "planned"}, {"end_date": "2027-03-01"}):
-        assert client.patch(path, headers=owner, json=fields).status_code == 422, fields
-    planned = client.patch(path, headers=owner, json={
+        assert client.patch(path, headers=headers, json=fields).status_code == 422, fields
+    result = client.patch(path, headers=headers, json={
         "status": "planned", "start_date": "2027-03-01", "end_date": "2027-03-04", "budget": "0.00"
-    }).raise_for_status().json()
+    }).raise_for_status()
+    planned = result.json()
     assert planned["budget"] == "0.00"
-    assert client.patch(path, headers=owner, json={"start_date": "2027-03-05"}).status_code == 422
+    assert client.patch(path, headers={**owner, "If-Match": result.headers["etag"]},
+                        json={"start_date": "2027-03-05"}).status_code == 422
     assert client.get(path, headers=owner).json() == planned
 
 
@@ -153,12 +156,13 @@ def test_patch_respects_existing_plan_and_expense_relationships(sql_client, geog
     conn.execute(insert(Expense).values(trip_id=trip_id, category_id=category, amount=5, spent_on="2027-03-01"))
 
     path = f"{TRIPS}/{trip_id}"
+    headers = {**owner, "If-Match": client.get(path, headers=owner).headers["etag"]}
     for fields, code in (
         ({"end_date": "2027-03-03"}, "trip_dates_conflict"),
         ({"city_ids": [geography["moscow"]]}, "trip_cities_conflict"),
         ({"currency": "RUB"}, "trip_currency_conflict"),
     ):
-        response = client.patch(path, headers=owner, json=fields)
+        response = client.patch(path, headers=headers, json=fields)
         assert response.status_code == 409
         assert response.json()["error"]["code"] == code
     assert client.get(path, headers=owner).json() == trip
