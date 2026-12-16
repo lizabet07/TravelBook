@@ -2,8 +2,9 @@
 import { UserRound, Mail, Shield, LogOut } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useState } from 'react'
+import WorldMap from '../components/WorldMap'
 
-function Profile({ profile, onLogout }) {
+function Profile({ profile, onLogout, token }) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -106,6 +107,11 @@ function Profile({ profile, onLogout }) {
         </button>
 
       </section>
+      <WorldMap
+        key={profile.id}
+        token={token}
+      />
+
     </div>
   )
 }

@@ -737,3 +737,133 @@
     transform: rotate(360deg);
   }
 }
+
+/* Мобильная навигация TravelBook */
+
+.sidebar-top {
+  width: 100%;
+}
+
+.mobile-menu-toggle {
+  display: none;
+}
+
+@media (max-width: 650px) {
+  .app-layout,
+  .app-layout.is-compact {
+    flex-direction: column;
+  }
+
+  .app-layout .sidebar,
+  .app-layout.is-compact .sidebar {
+    position: relative;
+    top: auto;
+    width: 100%;
+    height: auto;
+    padding: 14px 18px;
+    border-right: none;
+    border-bottom: 1px solid #e4e9e1;
+    overflow: visible;
+  }
+
+  .sidebar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .app-layout .sidebar .brand {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 9px;
+    margin: 0;
+    font-size: 21px;
+  }
+
+  .app-layout .sidebar .brand span {
+    display: inline;
+  }
+
+  .mobile-menu-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border: none;
+    border-radius: 12px;
+    background: #eaf0e5;
+    color: #66855d;
+    cursor: pointer;
+  }
+
+  .app-layout .sidebar .sidebar-menu {
+    display: none;
+  }
+
+  .app-layout .sidebar.mobile-open .sidebar-menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding-top: 20px;
+  }
+
+  .app-layout .sidebar .menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 12px 9px;
+    min-height: 48px;
+    font-size: 12px;
+  }
+
+  .app-layout .sidebar .menu-item span {
+    display: inline;
+    overflow-wrap: anywhere;
+  }
+
+  .sidebar .menu-item svg {
+    flex-shrink: 0;
+  }
+
+  .sidebar .menu-label,
+  .sidebar .sidebar-footer {
+    display: none;
+  }
+
+  .app-layout .main-content,
+  .app-layout.is-compact .main-content {
+    width: 100%;
+    min-width: 0;
+    padding: 18px;
+  }
+
+  .page-header {
+    gap: 15px;
+    margin-bottom: 24px;
+  }
+
+  .page-header h1 {
+    font-size: 26px;
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .calendar-panel {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 16px;
+  }
+
+  .dashboard-next-info {
+    min-width: 0;
+    gap: 12px;
+  }
+}

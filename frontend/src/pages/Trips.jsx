@@ -1,6 +1,7 @@
 
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+
 import {
   Luggage,
   Heart,
@@ -73,6 +74,11 @@ function Trips({ token }) {
   const [response, setResponse] = useState(null)
   const [error, setError] = useState(null)
 
+  // Совместные путешествия
+  const [sharedTrips, setSharedTrips] = useState([])
+  const [sharedLoading, setSharedLoading] = useState(true)
+  const [sharedError, setSharedError] = useState('')
+
   const [countries, setCountries] = useState([])
   const [cities, setCities] = useState([])
   const [catalogError, setCatalogError] = useState('')
@@ -99,7 +105,9 @@ function Trips({ token }) {
       })
       .catch(() => {
         if (active) {
-          setCatalogError('Не удалось загрузить фотографии и названия мест')
+          setCatalogError(
+            'Не удалось загрузить фотографии и названия мест'
+          )
         }
       })
 
@@ -108,7 +116,7 @@ function Trips({ token }) {
     }
   }, [token])
 
-  // Загружаем путешествия
+  // Загружаем собственные путешествия
 
   useEffect(() => {
     if (!token) return
@@ -116,6 +124,7 @@ function Trips({ token }) {
     let active = true
 
     getTrips(token, {
+      scope: 'owned',
       status,
       q: query,
       limit,
@@ -137,6 +146,45 @@ function Trips({ token }) {
       active = false
     }
   }, [token, status, query, offset, reload])
+
+  // Загружаем совместные путешествия
+
+  useEffect(() => {
+    if (!token) return
+
+    let active = true
+
+    setSharedLoading(true)
+    setSharedError('')
+
+    getTrips(token, {
+      scope: 'shared',
+      limit: 20,
+      offset: 0
+    })
+      .then(data => {
+        if (active) {
+          setSharedTrips(data.items || [])
+        }
+      })
+      .catch(err => {
+        if (active) {
+          setSharedError(
+            err.message ||
+            'Не удалось загрузить совместные путешествия'
+          )
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setSharedLoading(false)
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [token, reload])
 
   function changeFilter(value) {
     if (value === status && offset === 0) return
@@ -337,6 +385,92 @@ function Trips({ token }) {
 
         </div>
       </div>
+
+      {/* Совместные путешествия */}
+
+      <section className="shared-trips-section">
+
+        <div className="shared-trips-header">
+          <div>
+            <h2>Совместные путешествия</h2>
+            <p>Поездки, в которые тебя пригласили</p>
+          </div>
+
+          <span className="shared-trips-count">
+            {sharedTrips.length}
+          </span>
+        </div>
+
+        {sharedLoading ? (
+          <p className="shared-trips-message">
+            Загружаем совместные путешествия...
+          </p>
+        ) : sharedError ? (
+          <div className="shared-trips-message">
+            <p>{sharedError}</p>
+
+            <button
+              type="button"
+              onClick={() => setReload(prev => prev + 1)}
+            >
+              Повторить
+            </button>
+          </div>
+        ) : sharedTrips.length === 0 ? (
+          <p className="shared-trips-message">
+            Пока тебя не пригласили в другие путешествия.
+          </p>
+        ) : (
+          <div className="shared-trips-grid">
+
+            {sharedTrips.map(trip => (
+              <article
+                className="shared-trip-card"
+                key={trip.id}
+              >
+
+                <div className="shared-trip-card-top">
+
+                  <span
+                    className={`shared-trip-role ${trip.access_role}`}
+                  >
+                    {trip.access_role === 'editor'
+                      ? 'Редактор'
+                      : 'Наблюдатель'}
+                  </span>
+
+                  <span className={`trip-status ${trip.status}`}>
+                    {statuses[trip.status]}
+                  </span>
+
+                </div>
+
+                <h3>{trip.title}</h3>
+
+                <p className="shared-trip-dates">
+                  <CalendarDays size={16} />
+
+                  {formatDate(trip.start_date)}
+                  {' — '}
+                  {formatDate(trip.end_date)}
+                </p>
+
+                <Link
+                  to={`/trips/${trip.id}`}
+                  className="trip-open-button"
+                >
+                  Открыть путешествие →
+                </Link>
+
+              </article>
+            ))}
+
+          </div>
+        )}
+
+      </section>
+
+      {/* Собственные путешествия */}
 
       {error ? (
         <div className="trips-empty">
@@ -560,21 +694,12 @@ function Trips({ token }) {
 
                     </div>
 
-                    <details className="trip-details">
-                      <summary>Подробнее</summary>
-
-                      <p>Города: {locationNames.join(' · ') || 'Нет данных'}</p>
-                      <p>Валюта: {trip.currency}</p>
-                      <p>
-                        Доступ: {
-                          {
-                            owner: 'Владелец',
-                            editor: 'Редактор',
-                            viewer: 'Наблюдатель'
-                          }[trip.access_role]
-                        }
-                      </p>
-                    </details>
+                    <Link
+                      to={`/trips/${trip.id}`}
+                      className="trip-open-button"
+                    >
+                      Подробнее →
+                    </Link>
 
                   </div>
                 </article>

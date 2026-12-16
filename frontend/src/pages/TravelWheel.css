@@ -297,3 +297,83 @@
     height: 220px;
   }
 }
+
+/* Обновление подборки стран */
+
+.wheel-shuffle-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  max-width: 350px;
+  padding: 13px 18px;
+  margin-top: 12px;
+  box-sizing: border-box;
+  background: #f5f7f2;
+  color: #66855d;
+  border: 1px solid #dce5d8;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wheel-shuffle-button:hover {
+  background: #e4ebdd;
+}
+
+.wheel-shuffle-button:disabled,
+.wheel-again-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wheel-filter-note {
+  margin: 0;
+  color: #66855d;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* Фотографии из каталога */
+
+.wheel-photo-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 280px;
+  margin-bottom: 25px;
+  border-radius: 16px;
+  background: #eaf0e5;
+  color: #66855d;
+}
+
+.wheel-photo-credit {
+  margin-top: -18px;
+  margin-bottom: 24px;
+  color: #899486;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.wheel-photo-credit a {
+  color: #66855d;
+}
+
+/* Поддержка настроек анимации */
+
+.app-layout.reduce-motion .wheel-disc {
+  transition-duration: 0.1s;
+}
+
+.app-layout.reduce-motion .wheel-result-content {
+  animation: none;
+}
+
+@media (max-width: 650px) {
+  .wheel-photo-placeholder {
+    height: 200px;
+  }
+}

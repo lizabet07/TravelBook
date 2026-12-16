@@ -5,17 +5,25 @@ import {
   Routes,
   Route,
   Outlet,
-  useNavigate
+  useNavigate,
+  useLocation
 } from 'react-router-dom'
 
 import TravelWheel from './pages/TravelWheel'
 import Trips from './pages/Trips'
+import TripDetails from './pages/TripDetails'
+import Calendar from './pages/Calendar'
 import Sidebar from './components/Sidebar'
 import Dashboard from './pages/Dashboard'
+import Catalog from './pages/Catalog'
 import Register from './pages/Register'
 import Login from './pages/Login'
 import Profile from './pages/Profile'
-
+import Invite from './pages/Invite'
+import Statistics from './pages/Statistics'
+import Budget from './pages/Budget'
+import Settings from './pages/Settings'
+import Favorites from './pages/Favorites'
 import {
   getSession,
   subscribeSession,
@@ -39,9 +47,15 @@ function Placeholder({ title }) {
   )
 }
 
-function MainLayout() {
+function MainLayout({ preferences }) {
+  const layoutClass = [
+    'app-layout',
+    preferences.compact ? 'is-compact' : '',
+    preferences.reduceMotion ? 'reduce-motion' : ''
+  ].filter(Boolean).join(' ')
+
   return (
-    <div className="app-layout">
+    <div className={layoutClass}>
       <Sidebar />
 
       <main className="main-content">
@@ -64,13 +78,104 @@ function SessionRedirect({ expired, onHandled }) {
   return null
 }
 
+function InviteRedirect({ token, inviteToken }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  useEffect(() => {
+    if (
+      token &&
+      inviteToken &&
+      location.pathname !== '/invite'
+    ) {
+      navigate('/invite', { replace: true })
+    }
+  }, [token, inviteToken, location.pathname, navigate])
+
+  return null
+}
+
 function App() {
+  const [preferences, setPreferences] = useState(() => {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem('travelbook-preferences')
+      )
+
+      return {
+        compact: saved?.compact === true,
+        reduceMotion: saved?.reduceMotion === true
+      }
+    } catch {
+      return {
+        compact: false,
+        reduceMotion: false
+      }
+    }
+  })
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        'travelbook-preferences',
+        JSON.stringify(preferences)
+      )
+    } catch {
+      // Настройки останутся в памяти приложения
+    }
+  }, [preferences])
   const [session, setSession] = useState(getSession)
   const [checking, setChecking] = useState(true)
   const [sessionError, setSessionError] = useState('')
   const [expired, setExpired] = useState(false)
+  const [inviteToken, setInviteToken] = useState(() => {
+    if (window.location.pathname !== '/invite') {
+      return ''
+    }
 
-  // Восстановление сессии при запуске сайта
+    return new URLSearchParams(
+      window.location.hash.slice(1)
+    ).get('token') || ''
+  })
+
+  useEffect(() => {
+    function captureInvitation() {
+      if (window.location.pathname !== '/invite') {
+        return
+      }
+
+      const value = new URLSearchParams(
+        window.location.hash.slice(1)
+      ).get('token')
+
+      if (value) {
+        setInviteToken(value)
+
+        window.history.replaceState(
+          window.history.state,
+          '',
+          window.location.pathname +
+          window.location.search
+        )
+      }
+    }
+
+    captureInvitation()
+
+    window.addEventListener(
+      'hashchange',
+      captureInvitation
+    )
+
+    return () => {
+      window.removeEventListener(
+        'hashchange',
+        captureInvitation
+      )
+    }
+  }, [])
+
+  // Восстановление сессии
 
   useEffect(() => {
     let active = true
@@ -170,9 +275,6 @@ function App() {
           )
         }
       } catch {
-        // При временной ошибке сети повторяем проверку
-        // через 30 секунд
-
         if (active) {
           schedule(30_000)
         }
@@ -217,40 +319,28 @@ function App() {
     }
   }, [session])
 
-  // Вход в аккаунт
-
   async function handleLogin(data) {
     await signIn(data)
   }
-
-  // Выход из аккаунта
 
   async function handleLogout() {
     await signOut()
   }
 
-  // Экран загрузки
-
   if (checking) {
     return (
       <div className="loading-page">
         <div className="loading-spinner"></div>
-
         <h2>TravelBook</h2>
-
         <p>Загружаем приложение...</p>
       </div>
     )
   }
 
-  // Ошибка подключения к серверу
-
   if (sessionError) {
     return (
       <div className="loading-page">
-
         <h2>Не удалось проверить сессию</h2>
-
         <p>{sessionError}</p>
 
         <button
@@ -259,7 +349,6 @@ function App() {
         >
           Повторить
         </button>
-
       </div>
     )
   }
@@ -267,12 +356,28 @@ function App() {
   return (
     <BrowserRouter>
 
+      <InviteRedirect
+        token={session?.accessToken}
+        inviteToken={inviteToken}
+      />
+
       <SessionRedirect
         expired={expired}
         onHandled={setExpired}
       />
 
       <Routes>
+
+        <Route
+          path="/invite"
+          element={
+            <Invite
+              token={session?.accessToken}
+              inviteToken={inviteToken}
+              onClear={() => setInviteToken('')}
+            />
+          }
+        />
 
         <Route
           path="/register"
@@ -284,7 +389,11 @@ function App() {
           element={<Login onLogin={handleLogin} />}
         />
 
-        <Route element={<MainLayout />}>
+        <Route
+          element={
+            <MainLayout preferences={preferences} />
+          }
+        >
 
           <Route
             path="/"
@@ -305,42 +414,64 @@ function App() {
           />
 
           <Route
-            path="/places"
+            path="/trips/:id"
             element={
-              <Placeholder title="Каталог мест" />
-            }
-          />
-
-          <Route
-            path="/favorites"
-            element={
-              <Placeholder title="Избранное" />
+              <TripDetails token={session?.accessToken} />
             }
           />
 
           <Route
             path="/calendar"
             element={
-              <Placeholder title="Календарь" />
+              <Calendar token={session?.accessToken} />
+            }
+          />
+
+          <Route
+            path="/places"
+            element={
+              <Catalog
+                key={session?.profile?.id || 'guest'}
+                token={session?.accessToken}
+                profile={session?.profile}
+              />
+            }
+          />
+
+          <Route
+            path="/favorites"
+            element={
+              <Favorites
+                key={session?.profile?.id || 'guest'}
+                token={session?.accessToken}
+              />
             }
           />
 
           <Route
             path="/budget"
             element={
-              <Placeholder title="Бюджет" />
+              <Budget
+                key={session?.profile?.id || 'guest'}
+                token={session?.accessToken}
+              />
             }
           />
 
           <Route
             path="/wheel"
-            element={<TravelWheel />}
+            element={
+              <TravelWheel
+                key={session?.profile?.id || 'guest'}
+                token={session?.accessToken}
+              />
+            }
           />
 
           <Route
             path="/statistics"
             element={
-              <Placeholder title="Статистика" />
+              <Statistics token={session?.accessToken} />
             }
           />
 
@@ -350,6 +481,7 @@ function App() {
               <Profile
                 profile={session?.profile}
                 onLogout={handleLogout}
+                token={session?.accessToken}
               />
             }
           />
@@ -357,7 +489,11 @@ function App() {
           <Route
             path="/settings"
             element={
-              <Placeholder title="Настройки" />
+              <Settings
+                profile={session?.profile}
+                preferences={preferences}
+                onChangePreferences={setPreferences}
+              />
             }
           />
 
@@ -368,4 +504,5 @@ function App() {
     </BrowserRouter>
   )
 }
+
 export default App

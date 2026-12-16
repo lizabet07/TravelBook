@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
+
 import {
   Plane,
   LayoutDashboard,
@@ -10,7 +12,9 @@ import {
   BarChart3,
   UserRound,
   Settings,
-  Shuffle
+  Shuffle,
+  Menu,
+  X
 } from 'lucide-react'
 
 const menu = [
@@ -27,21 +31,43 @@ const menu = [
 ]
 
 function Sidebar() {
+  const [menuOpen, setMenuOpen] = useState(false)
+
   return (
-    <aside className="sidebar">
-      <div className="brand">
-        <Plane size={27} />
-        <span>TravelBook</span>
+    <aside className={`sidebar ${menuOpen ? 'mobile-open' : ''}`}>
+
+      <div className="sidebar-top">
+
+        <div className="brand">
+          <Plane size={27} />
+          <span>TravelBook</span>
+        </div>
+
+        <button
+          type="button"
+          className="mobile-menu-toggle"
+          onClick={() => setMenuOpen(prev => !prev)}
+          aria-label={menuOpen ? 'Закрыть меню' : 'Открыть меню'}
+          aria-expanded={menuOpen}
+          aria-controls="travelbook-navigation"
+        >
+          {menuOpen ? <X size={25} /> : <Menu size={25} />}
+        </button>
+
       </div>
 
       <p className="menu-label">МЕНЮ</p>
 
-      <nav className="sidebar-menu">
+      <nav
+        className="sidebar-menu"
+        id="travelbook-navigation"
+      >
         {menu.map(({ name, path, icon: Icon }) => (
           <NavLink
             key={path}
             to={path}
             end={path === '/'}
+            onClick={() => setMenuOpen(false)}
             className={({ isActive }) =>
               `menu-item ${isActive ? 'active' : ''}`
             }
@@ -56,6 +82,7 @@ function Sidebar() {
         <p>TravelBook © 2026</p>
         <span>Мир ждёт тебя</span>
       </div>
+
     </aside>
   )
 }

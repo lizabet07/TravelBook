@@ -389,3 +389,22 @@
   cursor: pointer;
   font-weight: 600;
 }
+.trip-open-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 15px;
+  padding: 13px;
+  border-radius: 10px;
+  background: #66855d;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: 0.2s;
+}
+
+.trip-open-button:hover {
+  background: #526f49;
+  color: #ffffff;
+}

@@ -5,6 +5,9 @@ import {
   ChevronRight,
   MapPin
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
+
+import './TravelCalendarPage.css'
 
 function dateKey(date) {
   const year = date.getFullYear()
@@ -15,11 +18,15 @@ function dateKey(date) {
 }
 
 function formatDate(date) {
+  if (!date) return ''
+
   return new Date(date + 'T00:00:00')
     .toLocaleDateString('ru-RU')
 }
 
-function TravelCalendar({ trips = [] }) {
+function TravelCalendar({ trips = [], variant = 'home' }) {
+  const isPage = variant === 'page'
+
   const today = new Date()
 
   const [month, setMonth] = useState(
@@ -79,13 +86,20 @@ function TravelCalendar({ trips = [] }) {
     : monthTrips
 
   function changeMonth(direction) {
-    setMonth(new Date(year, monthIndex + direction, 1))
+    setMonth(
+      new Date(year, monthIndex + direction, 1)
+    )
     setSelectedDate(null)
   }
 
   return (
-    <section className="calendar-panel">
-
+    <section
+      className={
+        isPage
+          ? 'calendar-panel calendar-panel--page'
+          : 'calendar-panel'
+      }
+    >
       <h2>Календарь</h2>
 
       <div className="calendar-header">
@@ -93,6 +107,7 @@ function TravelCalendar({ trips = [] }) {
         <button
           onClick={() => changeMonth(-1)}
           aria-label="Предыдущий месяц"
+          type="button"
         >
           <ChevronLeft size={19} />
         </button>
@@ -107,6 +122,7 @@ function TravelCalendar({ trips = [] }) {
         <button
           onClick={() => changeMonth(1)}
           aria-label="Следующий месяц"
+          type="button"
         >
           <ChevronRight size={19} />
         </button>
@@ -115,19 +131,22 @@ function TravelCalendar({ trips = [] }) {
 
       <div className="calendar-days">
 
-        {['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
-          .map(day => (
-            <span className="weekday" key={day}>
-              {day}
-            </span>
-          ))}
+        {['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(day => (
+          <span className="weekday" key={day}>
+            {day}
+          </span>
+        ))}
 
         {days.map((day, index) => {
           if (day === null) {
             return (
               <div
                 key={`empty-${index}`}
-                className="calendar-date"
+                className={
+                  isPage
+                    ? 'calendar-page-empty'
+                    : 'calendar-date'
+                }
               />
             )
           }
@@ -148,28 +167,80 @@ function TravelCalendar({ trips = [] }) {
             trip => trip.status === 'visited'
           )
 
-          const className = [
+          const isSelected = selectedDate === date
+
+          const homeClassName = [
             'calendar-date',
             isToday ? 'today' : '',
             isPlanned ? 'calendar-planned' : '',
             isVisited ? 'calendar-visited' : '',
-            selectedDate === date ? 'calendar-selected' : ''
+            isSelected ? 'calendar-selected' : ''
+          ].filter(Boolean).join(' ')
+
+          const pageClassName = [
+            'calendar-page-day',
+            isToday ? 'today' : '',
+            isPlanned ? 'has-planned' : '',
+            isVisited ? 'has-visited' : '',
+            isSelected ? 'calendar-selected' : ''
           ].filter(Boolean).join(' ')
 
           return (
             <button
               key={date}
-              className={className}
-              aria-pressed={selectedDate === date}
+              type="button"
+              className={
+                isPage
+                  ? pageClassName
+                  : homeClassName
+              }
+              aria-pressed={isSelected}
               aria-label={`${formatDate(date)}, поездок: ${dayTrips.length}`}
-              onClick={() => setSelectedDate(
-                selectedDate === date ? null : date
-              )}
+              onClick={() =>
+                setSelectedDate(
+                  isSelected ? null : date
+                )
+              }
               title={dayTrips.map(trip =>
                 trip.title
               ).join(', ')}
             >
-              {day}
+
+              {isPage ? (
+                <>
+                  <span className="calendar-page-number">
+                    {day}
+                  </span>
+
+                  <div className="calendar-page-trips">
+
+                    {dayTrips.slice(0, 2).map(trip => (
+                      <span
+                        key={trip.id}
+                        className={
+                          `calendar-page-trip ${
+                            trip.status === 'visited'
+                              ? 'visited'
+                              : 'planned'
+                          }`
+                        }
+                      >
+                        {trip.title}
+                      </span>
+                    ))}
+
+                    {dayTrips.length > 2 && (
+                      <span className="calendar-page-more">
+                        +{dayTrips.length - 2} ещё
+                      </span>
+                    )}
+
+                  </div>
+                </>
+              ) : (
+                day
+              )}
+
             </button>
           )
         })}
@@ -204,11 +275,11 @@ function TravelCalendar({ trips = [] }) {
           </p>
         ) : (
           displayedTrips.map(trip => (
-            <div
+            <Link
+              to={`/trips/${trip.id}`}
               className="calendar-trip-item"
               key={trip.id}
             >
-
               <MapPin size={19} />
 
               <div>
@@ -221,12 +292,13 @@ function TravelCalendar({ trips = [] }) {
                 </p>
               </div>
 
-            </div>
+            </Link>
           ))
         )}
 
         {selectedDate && (
           <button
+            type="button"
             className="calendar-reset"
             onClick={() => setSelectedDate(null)}
           >

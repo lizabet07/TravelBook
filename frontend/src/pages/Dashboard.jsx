@@ -1,6 +1,7 @@
 
 import { useState, useEffect } from 'react'
 import TravelCalendar from '../components/TravelCalendar'
+
 import {
   Plus,
   MapPin,
@@ -15,6 +16,7 @@ import { Link } from 'react-router-dom'
 import { getTrips } from '../api/trips'
 import { getCountries, getCities } from '../api/catalog'
 import { request, API_URL } from '../api/client'
+
 import './Dashboard.css'
 
 const statuses = {
@@ -359,9 +361,11 @@ function Dashboard({ token, profile }) {
                             <img
                               key={photo.content_url}
                               src={`${API_URL}${photo.content_url}`}
-                              alt={city?.photo
-                                ? city.name
-                                : country?.name || trip.title}
+                              alt={
+                                city?.photo
+                                  ? city.name
+                                  : country?.name || trip.title
+                              }
                               loading="lazy"
                               onError={e => {
                                 e.currentTarget.style.display = 'none'
@@ -429,7 +433,12 @@ function Dashboard({ token, profile }) {
 
             </section>
 
-            <TravelCalendar trips={trips} />
+            {}
+
+            <TravelCalendar
+              trips={trips}
+              variant="home"
+            />
 
           </div>
         </>
