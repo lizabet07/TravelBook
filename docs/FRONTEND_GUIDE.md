@@ -2,7 +2,7 @@
 
 ## Запуск backend на компьютере Ксюши
 
-1. Получите версию проекта с ревизией Alembic `0004`. Откройте корень TravelBook в PowerShell. Установите Python 3.14 и Microsoft ODBC Driver 18 for SQL Server.
+1. Получите версию проекта с ревизией Alembic `0005`. Откройте корень TravelBook в PowerShell. Установите Python 3.14 и Microsoft ODBC Driver 18 for SQL Server.
 2. В своём экземпляре SQL Server создайте отдельную пустую базу `TravelBook`, если её ещё нет. Используйте аутентификацию Windows. Для миграций нужны схема по умолчанию `dbo`, доступ к метаданным и права создания таблиц. Подробности есть в [README](../README.md#развёртывание-базы-для-ксюши-и-вики).
 3. Создайте виртуальное окружение. Если локального `.env` ещё нет, скопируйте шаблон настроек:
 
@@ -65,6 +65,8 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 | `GET /api/v1/countries` | `200 Page<Country>` | Публично, `limit` и `offset` |
 | `GET /api/v1/cities` | `200 Page<City>` | Публично, необязательный `country_id`, `limit` и `offset` |
 | `GET /api/v1/catalog/photos/{photo_id}/content` | `200`, байты миниатюры | Публично, ID фотографии каталога |
+| `PUT /api/v1/attractions/{attraction_id}/photo` | `200 CatalogPhoto`, загрузка или замена | Bearer JWT администратора и `multipart/form-data` |
+| `DELETE /api/v1/attractions/{attraction_id}/photo` | `204`, без тела | Bearer JWT администратора |
 | `GET /api/v1/users/me/map` | `200 UserMap`, страны по статусам и посещённые города | Bearer JWT |
 | `GET /api/v1/trips/{trip_id}/map` | `200 TripMap`, страны, города и каталог поездки | Bearer JWT участника, ID поездки и пагинация достопримечательностей |
 | `GET`, `POST /api/v1/trips/{trip_id}/invitations` | `200 Page<Invitation>` или `201 Invitation` со ссылкой | Bearer JWT владельца, для POST роль и получатель при необходимости |
@@ -275,6 +277,7 @@ const objectUrl = URL.createObjectURL(await image.blob());
 - `average_rating` и `review_count` вычисляются по сохранённым оценкам. Маршруты отзывов и избранного доступны в ветке интеграции.
 - Для выбора поездок используйте `GET /api/v1/countries` и `GET /api/v1/cities?country_id=2`. После [импорта](CATALOG_IMPORT.md) в каталоге будут 249 стран и территорий, 50 городов и 200 достопримечательностей с координатами и фото.
 - Страны, города и достопримечательности возвращают `coordinates` и `photo`. Для фото используйте относительный `photo.content_url` целиком, включая параметр `v`, который меняется при обновлении файла. Рядом покажите `author`, дополнительный `credit` при наличии, лицензию со ссылкой `license_url` и ссылку на исходный файл `source_url`. Метаданные — обычный текст. Для записей без фото используйте заглушку. `address` может отсутствовать.
+- В разделе `/admin` администратор выбирает файл, проверяет предварительный просмотр и указывает автора, лицензию и HTTPS-источник. Передавайте `file`, `author`, `license_code`, `source_url` и необязательное `credit` в `FormData`. Браузер выставляет заголовок `Content-Type` вместе с границей multipart. После сохранения используйте фото из ответа. После удаления очищайте его в карточке. Импорт Commons сохраняет оба решения администратора.
 
 ## Интерактивные карты
 

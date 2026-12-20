@@ -36,8 +36,9 @@ const Statistics = lazy(() => import('./pages/Statistics'))
 const Budget = lazy(() => import('./pages/Budget'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Favorites = lazy(() => import('./pages/Favorites'))
+const AdminPanel = lazy(() => import('./pages/AdminPanel'))
 
-function MainLayout({ preferences }) {
+function MainLayout({ preferences, isAdmin }) {
   const layoutClass = [
     'app-layout',
     preferences.compact ? 'is-compact' : '',
@@ -46,7 +47,7 @@ function MainLayout({ preferences }) {
 
   return (
     <div className={layoutClass}>
-      <Sidebar />
+      <Sidebar isAdmin={isAdmin} />
 
       <main className="main-content">
         <Outlet />
@@ -382,7 +383,11 @@ function App() {
 
         <Route
           element={
-            <MainLayout key={session?.profile?.id ?? 'guest'} preferences={preferences} />
+            <MainLayout
+              key={session?.profile?.id ?? 'guest'}
+              preferences={preferences}
+              isAdmin={session?.profile?.role === 'admin'}
+            />
           }
         >
 
@@ -464,6 +469,20 @@ function App() {
             element={
               <Statistics token={session?.accessToken} />
             }
+          />
+
+          <Route
+            path="/admin"
+            element={session?.profile?.role === 'admin' && session.accessToken ? (
+              <AdminPanel token={session.accessToken} profile={session.profile} />
+            ) : (
+              <section className="page-header">
+                <div>
+                  <h1>Доступ ограничен</h1>
+                  <p>Панель доступна администраторам TravelBook.</p>
+                </div>
+              </section>
+            )}
           />
 
           <Route

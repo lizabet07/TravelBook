@@ -62,11 +62,70 @@ def fixture_snapshot(code, name):
     })
 
 
-def fixture_image():
+def fixture_image(color="orange"):
     file = BytesIO()
-    with Image.new("RGB", (4, 3), "orange") as image:
+    with Image.new("RGB", (4, 3), color) as image:
         image.save(file, format="PNG")
     return file.getvalue()
+
+
+def test_admin_catalog_photo_lifecycle_and_import_override(sql_client, geography, sign_in):
+    client, conn = sql_client
+    member, admin = sign_in(), sign_in(admin=True)
+    country = conn.execute(select(Country.code, Country.name).where(
+        Country.id == int(geography["north"]),
+    )).one()
+    snapshot = fixture_snapshot(country.code, country.name)
+    original = fixture_image()
+    key = photo_source().asset_key
+    assets, index = {key: original}, {key: identify(original)}
+
+    def run_import():
+        with Session(bind=conn, join_transaction_mode="rollback_only") as session:
+            report = CatalogImporter(session, index, assets).run(snapshot)
+            session.flush()
+            return report
+
+    run_import()
+    attraction_id = conn.scalar(select(Attraction.id).where(Attraction.wikidata_qid == snapshot.attractions[0].qid))
+    attraction_url = f"/api/v1/attractions/{attraction_id}"
+    url = f"{attraction_url}/photo"
+    initial = client.get(attraction_url).raise_for_status().json()["photo"]
+    metadata = {"author": "Local photographer", "source_url": "https://example.com/image", "license_code": "CC BY 4.0"}
+
+    def upload(data, headers, *, media_type="image/png", fields=metadata):
+        return client.put(url, data=fields, files={"file": ("untrusted.png", data, media_type)}, headers=headers)
+
+    assert upload(original, {}).status_code == 401
+    assert upload(original, member).status_code == 403
+    assert client.delete(url, headers=member).status_code == 403
+    assert upload(b"not an image", admin).status_code == 415
+    assert upload(original, admin, media_type="image/jpeg").status_code == 415
+    assert upload(b"a" * (2 * 1024 * 1024 + 1), admin).status_code == 413
+    assert upload(original, admin, fields={**metadata, "source_url": "http://example.com/image"}).status_code == 422
+    assert upload(original, admin, fields={**metadata, "source_url": "https://user@example.com/image"}).status_code == 422
+    assert upload(original, admin, fields={**metadata, "license_code": "CC BY-NC 4.0"}).status_code == 422
+    assert client.get(initial["content_url"]).content == original
+
+    manual = fixture_image("navy")
+    saved = upload(manual, admin).raise_for_status().json()
+    assert saved["id"] == initial["id"] and saved["content_url"] != initial["content_url"]
+    assert saved["author"] == metadata["author"] and saved["source_url"] == metadata["source_url"]
+    assert saved["license_url"] == "https://creativecommons.org/licenses/by/4.0/"
+    assert run_import().counts["photos"] == {"unchanged": 2, "preserved_manual": 1}
+    assert client.get(attraction_url).json()["photo"] == saved
+    content = client.get(saved["content_url"]).raise_for_status()
+    assert content.content == manual and content.headers["cache-control"] == "public, no-cache"
+
+    assert client.delete(url, headers=admin).status_code == 204
+    assert client.delete(url, headers=admin).status_code == 204
+    assert client.get(saved["content_url"]).status_code == 404
+    assert run_import().counts["photos"]["preserved_manual"] == 1
+    assert client.get(attraction_url).json()["photo"] is None
+
+    replacement = upload(original, admin).raise_for_status().json()
+    assert replacement["id"] != saved["id"]
+    assert client.get(replacement["content_url"]).content == original
 
 
 def test_commons_derivative_preserves_attribution_and_has_its_own_cache(tmp_path, monkeypatch):

@@ -56,7 +56,8 @@ function AttractionReviews({
   token,
   profile,
   attractionId,
-  onChanged
+  onChanged,
+  moderationOnly = false
 }) {
   const [reviews, setReviews] = useState([])
   const [loading, setLoading] = useState(true)
@@ -256,7 +257,7 @@ function AttractionReviews({
 
             </div>
 
-            {token && profile && !myReview && !showForm && (
+            {!moderationOnly && token && profile && !myReview && !showForm && (
               <button
                 className="reviews-primary"
                 onClick={openCreate}
@@ -410,10 +411,10 @@ function AttractionReviews({
                       </p>
                     )}
 
-                    {(isOwner || canDelete) && (
+                    {((isOwner && !moderationOnly) || canDelete) && (
                       <div className="review-actions">
 
-                        {isOwner && (
+                        {isOwner && !moderationOnly && (
                           <button
                             onClick={() => openEdit(review)}
                             disabled={busy}

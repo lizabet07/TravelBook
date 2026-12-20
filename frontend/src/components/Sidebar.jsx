@@ -14,7 +14,8 @@ import {
   Settings,
   Shuffle,
   Menu,
-  X
+  X,
+  Shield
 } from 'lucide-react'
 
 const menu = [
@@ -30,8 +31,11 @@ const menu = [
   { name: 'Настройки', path: '/settings', icon: Settings }
 ]
 
-function Sidebar() {
+const adminItem = { name: 'Администрирование', path: '/admin', icon: Shield }
+
+function Sidebar({ isAdmin }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const items = isAdmin ? [...menu, adminItem] : menu
 
   return (
     <aside className={`sidebar ${menuOpen ? 'mobile-open' : ''}`}>
@@ -62,7 +66,7 @@ function Sidebar() {
         className="sidebar-menu"
         id="travelbook-navigation"
       >
-        {menu.map(({ name, path, icon: Icon }) => (
+        {items.map(({ name, path, icon: Icon }) => (
           <NavLink
             key={path}
             to={path}

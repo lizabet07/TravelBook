@@ -46,8 +46,11 @@ def list_cities(filters: Annotated[CityFilters, Query()], db: DbSession) -> Cata
     },
 )
 def photo_content(photo_id: DatabaseId, db: DbSession) -> Response:
-    image, media_type = catalog.photo_content(db, int(photo_id))
+    image, media_type, attraction_photo = catalog.photo_content(db, int(photo_id))
     return Response(
         content=image, media_type=media_type,
-        headers={"Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"},
+        headers={
+            "Cache-Control": "public, no-cache" if attraction_photo else "public, max-age=3600",
+            "X-Content-Type-Options": "nosniff",
+        },
     )

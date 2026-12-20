@@ -14,6 +14,12 @@ SHA256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 CatalogKind = Literal["countries", "cities", "attractions"]
 THUMBNAIL_HOSTS = {"thumb.wikimedia.org", "upload.wikimedia.org"}
 MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024
+ManualPhotoLicense = Literal["CC BY 4.0", "CC BY-SA 4.0", "CC0 1.0"]
+MANUAL_LICENSE_URLS = {
+    "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/",
+    "CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "CC0 1.0": "https://creativecommons.org/publicdomain/zero/1.0/",
+}
 
 
 def trusted_thumbnail(url: str) -> str:
