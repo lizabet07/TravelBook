@@ -1,10 +1,12 @@
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
+import pytest
 from sqlalchemy import insert
 
 from app.models import ExpenseCategory
+from test_collaboration import accept, account_id, extract_token, invite
 
 
 TRIPS = "/api/v1/trips"
@@ -334,6 +336,51 @@ def test_countdown(sql_client, geography, sign_in):
     assert invalid.status_code == 422
 
 
+@pytest.mark.parametrize(
+    ("status", "offset", "expected_days"),
+    [("wishlist", None, None), ("planned", -2, None), ("visited", -2, None),
+     ("wishlist", 5, None), ("planned", 0, 0)],
+)
+def test_countdown_by_status_and_date(sql_client, geography, sign_in, status, offset, expected_days):
+    client, _ = sql_client
+    owner = sign_in()
+    start = None if offset is None else (datetime.now(UTC).date() + timedelta(days=offset)).isoformat()
+    trip_id = create_trip(client, owner, geography, status=status, start_date=start, end_date=start)
+    result = client.get(f"{TRIPS}/{trip_id}/countdown", headers=owner).raise_for_status().json()
+    assert result == {"start_date": start, "days_left": expected_days, "timezone": "UTC"}
+
+
+def test_expense_categories_are_an_unpaginated_array(sql_client, sign_in):
+    client, conn = sql_client
+    owner = sign_in()
+    path = "/api/v1/expense-categories"
+    category_id = conn.scalar(insert(ExpenseCategory).values(name=f"Test-{uuid4().hex}")
+                              .returning(ExpenseCategory.id))
+    assert client.get(path).status_code == 401
+    categories = client.get(path, headers=owner).raise_for_status().json()
+    assert isinstance(categories, list)
+    assert all(set(item) == {"id", "name"} and item["id"].isdigit() for item in categories)
+    assert any(item["id"] == str(category_id) for item in categories)
+    assert client.get(path, headers=owner, params={"limit": 1, "offset": 1}).json() == categories
+
+
+def test_expense_order(sql_client, geography, sign_in):
+    client, conn = sql_client
+    owner = sign_in()
+    trip_id = create_trip(client, owner, geography)
+    path = f"{TRIPS}/{trip_id}/expenses"
+    category_id = conn.scalar(insert(ExpenseCategory).values(name=f"Test-{uuid4().hex}")
+                              .returning(ExpenseCategory.id))
+    ids = []
+    for spent_on in ("2027-06-17", "2027-06-15", "2027-06-17"):
+        response = client.post(path, headers=owner, json={
+            "category_id": str(category_id), "amount": "5.00", "spent_on": spent_on,
+        })
+        ids.append(response.raise_for_status().json()["id"])
+    result = client.get(path, headers=owner).raise_for_status().json()
+    assert [item["id"] for item in result["items"]] == [ids[2], ids[0], ids[1]]
+
+
 # Проверка прав доступа
 def test_trip_features_permissions(
     sql_client, geography, sign_in
@@ -371,3 +418,38 @@ def test_trip_features_permissions(
     )
 
     assert forbidden.status_code == 404
+
+
+def test_shared_trip_features_permissions(sql_client, geography, sign_in):
+    client, conn = sql_client
+    owner, editor, viewer, stranger = sign_in(), sign_in(), sign_in(), sign_in(admin=True)
+    path = f"{TRIPS}/{create_trip(client, owner, geography)}"
+    for role, account in (("editor", editor), ("viewer", viewer)):
+        invitation = invite(client, path, owner, role=role, recipient_user_id=account_id(client, account))
+        assert accept(client, account, extract_token(invitation)).raise_for_status().json()["access_role"] == role
+
+    for subpath in ("expenses", "expense-summary", "plan-items", "packing-items", "countdown"):
+        for account, status in ((owner, 200), (editor, 200), (viewer, 200), (stranger, 404)):
+            assert client.get(f"{path}/{subpath}", headers=account).status_code == status
+
+    category_id = conn.scalar(insert(ExpenseCategory).values(name=f"Test-{uuid4().hex}")
+                              .returning(ExpenseCategory.id))
+    resources = (
+        ("expenses", {"category_id": str(category_id), "amount": "5.00", "spent_on": "2027-06-15"},
+         {"amount": "10.00"}),
+        ("plan-items", {"title": "Museum", "day_date": "2027-06-15"}, {"title": "Park"}),
+        ("packing-items", {"name": "Passport"}, {"is_ready": True}),
+    )
+    for subpath, payload, changes in resources:
+        collection = f"{path}/{subpath}"
+        item = client.post(collection, headers=owner, json=payload).raise_for_status().json()
+        item_url = f"{collection}/{item['id']}"
+        for account, status in ((viewer, 403), (stranger, 404)):
+            assert client.post(collection, headers=account, json=payload).status_code == status
+            assert client.patch(item_url, headers=account, json=changes).status_code == status
+            assert client.delete(item_url, headers=account).status_code == status
+        assert client.patch(item_url, headers=editor, json=changes).status_code == 200
+        assert client.delete(item_url, headers=editor).status_code == 204
+        item = client.post(collection, headers=editor, json=payload).raise_for_status().json()
+        assert client.patch(f"{collection}/{item['id']}", headers=owner, json=changes).status_code == 200
+        assert client.delete(f"{collection}/{item['id']}", headers=owner).status_code == 204

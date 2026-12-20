@@ -9,6 +9,6 @@ class VisitStats(BaseModel):
 
 
 class CountdownResponse(BaseModel):
-    start_date: date
-    days_left: int
+    start_date: date | None
+    days_left: int | None
     timezone: str

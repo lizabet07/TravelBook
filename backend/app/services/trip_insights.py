@@ -47,13 +47,6 @@ def get_countdown(
         db, user_id, trip_id, "read"
     )
 
-    if trip.start_date is None:
-        raise ApiError(
-            409,
-            "trip_dates_required",
-            "Set trip dates before getting countdown",
-        )
-
     try:
         tz = (
             timezone.utc
@@ -69,10 +62,9 @@ def get_countdown(
 
     today = datetime.now(tz).date()
 
-    days_left = max(
-        0,
-        (trip.start_date - today).days,
-    )
+    days_left = None
+    if trip.status == "planned" and trip.start_date is not None and trip.start_date >= today:
+        days_left = (trip.start_date - today).days
 
     return CountdownResponse(
         start_date=trip.start_date,
