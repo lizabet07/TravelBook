@@ -1,0 +1,723 @@
+
+.statistics-page {
+  width: 100%;
+  color: #344b35;
+}
+
+.statistics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.statistics-card {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid #e5ebe1;
+  border-radius: 18px;
+  min-width: 0;
+}
+
+.statistics-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  color: #66855d;
+  background: #eaf0e5;
+  border-radius: 15px;
+}
+
+.statistics-card span {
+  display: block;
+  color: #788574;
+  font-size: 13px;
+  margin-bottom: 7px;
+}
+
+.statistics-card strong {
+  display: block;
+  color: #344b35;
+  font-size: 28px;
+}
+
+.statistics-section {
+  padding: 25px;
+  margin-bottom: 24px;
+  background: #ffffff;
+  border: 1px solid #e5ebe1;
+  border-radius: 18px;
+}
+
+.statistics-section h2 {
+  margin: 0 0 20px;
+  font-size: 20px;
+  color: #344b35;
+}
+
+.statistics-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.statistics-section-header h2 {
+  margin: 0;
+}
+
+.statistics-section-header a {
+  color: #66855d;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.statistics-section-header a:hover {
+  text-decoration: underline;
+}
+
+.statistics-progress-item {
+  margin-bottom: 22px;
+}
+
+.statistics-progress-item:last-child {
+  margin-bottom: 0;
+}
+
+.statistics-progress-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.statistics-progress-heading span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #788574;
+}
+
+.statistics-progress-heading strong {
+  color: #344b35;
+  white-space: nowrap;
+}
+
+.statistics-progress-track {
+  height: 10px;
+  overflow: hidden;
+  background: #eef1eb;
+  border-radius: 20px;
+}
+
+.statistics-progress-fill {
+  height: 100%;
+  border-radius: 20px;
+  transition: width 0.4s ease;
+}
+
+.statistics-progress-fill.visited {
+  background: #83a378;
+}
+
+.statistics-progress-fill.planned {
+  background: #8da9c5;
+}
+
+.statistics-progress-fill.wishlist {
+  background: #c4a0b5;
+}
+
+.statistics-geography {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.statistics-geography > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 19px;
+  background: #f5f7f2;
+  border-radius: 14px;
+  color: #66855d;
+}
+
+.statistics-geography strong {
+  font-size: 26px;
+  color: #344b35;
+}
+
+.statistics-geography span {
+  font-size: 12px;
+  color: #788574;
+  line-height: 1.5;
+}
+
+.statistics-trip-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.statistics-trip-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 17px 5px;
+  border-bottom: 1px solid #edf0e9;
+  color: #344b35;
+  text-decoration: none;
+}
+
+.statistics-trip-item:last-child {
+  border-bottom: none;
+}
+
+.statistics-trip-item > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.statistics-trip-item > span {
+  color: #899486;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.statistics-trip-item:hover strong {
+  color: #66855d;
+}
+
+.statistics-status {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+}
+
+.statistics-status.visited {
+  background: #e6edf5;
+  color: #587493;
+}
+
+.statistics-status.planned {
+  background: #eaf0e5;
+  color: #66855d;
+}
+
+.statistics-status.wishlist {
+  background: #f3eaf0;
+  color: #98738b;
+}
+
+.statistics-muted {
+  color: #899486;
+  font-size: 14px;
+}
+
+.statistics-empty {
+  padding: 45px 20px;
+  text-align: center;
+  background: #ffffff;
+  border: 1px solid #e5ebe1;
+  border-radius: 18px;
+  color: #788574;
+}
+
+.statistics-empty h2 {
+  color: #344b35;
+}
+
+.statistics-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 17px;
+  color: #526f49;
+  background: #eaf0e5;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.statistics-refresh:hover {
+  background: #dce8d5;
+}
+
+.statistics-empty .statistics-refresh {
+  margin-top: 15px;
+}
+
+@media (max-width: 1100px) {
+  .statistics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .statistics-geography {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .statistics-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .statistics-card {
+    padding: 17px;
+  }
+
+  .statistics-section {
+    padding: 18px;
+  }
+
+  .statistics-section h2 {
+    font-size: 18px;
+  }
+
+  .statistics-geography {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .statistics-geography > div {
+    padding: 14px;
+  }
+
+  .statistics-trip-item {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .statistics-section-header {
+    align-items: flex-start;
+  }
+}
+
+/* Последние путешествия */
+
+.statistics-page .statistics-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.statistics-section-heading h2 {
+  margin: 0;
+  font-size: 22px;
+  color: #344c36;
+}
+
+.statistics-page .statistics-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #66855d;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.statistics-recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.statistics-page .statistics-trip {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto 18px;
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+  background: #f5f7f2;
+  border: 1px solid #e4e9e1;
+  border-radius: 15px;
+  text-decoration: none;
+  color: #344c36;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.statistics-page .statistics-trip:hover {
+  background: #edf2e8;
+  border-color: #b6c8ad;
+}
+
+.statistics-trip-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #e4ebdd;
+  color: #66855d;
+}
+
+.statistics-page .statistics-trip-info {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.statistics-trip-info strong {
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.statistics-trip-info strong::first-letter {
+  text-transform: uppercase;
+}
+
+.statistics-trip-info span {
+  font-size: 12px;
+  color: #899486;
+}
+
+.statistics-page .statistics-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.statistics-status.wishlist {
+  background: #e7eff6;
+  color: #638eae;
+}
+
+.statistics-status.planned {
+  background: #f7eddb;
+  color: #a88a50;
+}
+
+.statistics-status.visited {
+  background: #e4ebdd;
+  color: #66855d;
+}
+
+@media (max-width: 600px) {
+  .statistics-page .statistics-trip {
+    grid-template-columns: 44px minmax(0, 1fr) 18px;
+    gap: 9px 12px;
+    padding: 14px;
+  }
+
+  .statistics-trip-icon {
+    width: 44px;
+    height: 44px;
+    grid-row: 1 / 3;
+  }
+
+  .statistics-trip-info {
+    grid-column: 2;
+  }
+
+  .statistics-page .statistics-status {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .statistics-trip > svg:last-child {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+
+  .statistics-section-heading h2 {
+    font-size: 19px;
+  }
+}
+/* Финальное оформление статистики */
+
+.statistics-page .statistics-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  padding: 32px;
+  margin-bottom: 26px;
+  background: linear-gradient(
+    120deg,
+    #e3ebdc,
+    #f0f4eb
+  );
+  border: 1px solid #dce5d6;
+  border-radius: 22px;
+  overflow: hidden;
+}
+
+.statistics-banner > div {
+  min-width: 0;
+}
+
+.statistics-banner span {
+  display: block;
+  margin-bottom: 12px;
+  color: #66855d;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.statistics-banner h2 {
+  margin: 0 0 12px;
+  color: #344b35;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.statistics-banner p {
+  margin: 0;
+  color: #788574;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.statistics-banner > svg {
+  flex-shrink: 0;
+  width: 100px;
+  height: 100px;
+  color: #8ca681;
+}
+
+/* Карточки показателей */
+
+.statistics-page .statistics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 26px;
+}
+
+.statistics-page .statistics-card {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 7px 16px;
+  padding: 24px;
+  min-height: 120px;
+  background: #ffffff;
+  border: 1px solid #e5ebe1;
+  border-radius: 18px;
+}
+
+.statistics-card .statistics-card-icon {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  width: 56px;
+  height: 56px;
+  border-radius: 15px;
+  background: #eaf0e5;
+}
+
+.statistics-page .statistics-card > span {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  align-self: end;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #788574;
+}
+
+.statistics-page .statistics-card > strong {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  font-size: 30px;
+  line-height: 1.2;
+  color: #344b35;
+}
+
+/* Статусы путешествий */
+
+.statistics-page .statistics-progress-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.statistics-progress-label span {
+  color: #788574;
+}
+
+.statistics-progress-label strong {
+  color: #344b35;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.statistics-page .statistics-progress-track {
+  height: 10px;
+  background: #edf1e9;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+/* Общий прогресс */
+
+.statistics-completion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 0;
+}
+
+.statistics-completion strong {
+  display: block;
+  font-size: 38px;
+  font-weight: 700;
+  color: #66855d;
+}
+
+.statistics-completion p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: #788574;
+}
+
+.statistics-note {
+  margin: 16px 0;
+  font-size: 14px;
+  color: #788574;
+  line-height: 1.6;
+}
+
+/* Список стран */
+
+.statistics-country-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 15px 0;
+}
+
+.statistics-country {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  background: #edf2e8;
+  color: #526f49;
+  border: 1px solid #e0e8d9;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+/* Кнопки */
+
+.statistics-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  background: #66855d;
+  color: #ffffff;
+  border: none;
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.statistics-primary:hover {
+  background: #55744d;
+}
+
+/* Планшеты */
+
+@media (max-width: 1100px) {
+  .statistics-page .statistics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .statistics-page .statistics-card {
+    padding: 20px;
+  }
+}
+
+/* Телефоны */
+
+@media (max-width: 600px) {
+  .statistics-page .statistics-banner {
+    padding: 22px;
+    gap: 15px;
+    border-radius: 16px;
+  }
+
+  .statistics-banner h2 {
+    font-size: 22px;
+  }
+
+  .statistics-banner p {
+    font-size: 13px;
+  }
+
+  .statistics-banner > svg {
+    width: 48px;
+    height: 48px;
+  }
+
+  .statistics-page .statistics-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .statistics-page .statistics-card {
+    padding: 18px;
+    min-height: 95px;
+  }
+
+  .statistics-page .statistics-card > strong {
+    font-size: 26px;
+  }
+
+  .statistics-page .statistics-section {
+    padding: 18px;
+  }
+
+  .statistics-completion strong {
+    font-size: 32px;
+  }
+
+  .statistics-progress-label {
+    font-size: 13px;
+  }
+}
