@@ -7,7 +7,7 @@
 - Тела запросов и ответов используют JSON, кроме загрузки и скачивания фотографий. Идентификаторы `bigint` передаются строками из цифр, включая идентификаторы внутри массивов. Это сохраняет точность в JavaScript.
 - Даты передаются как `YYYY-MM-DD`, время как `HH:mm:ss`, отметки времени как ISO 8601 в UTC. Денежные значения передаются десятичными строками с двумя знаками после точки, например `"1500.00"`.
 - Хранилище Microsoft SQL Server сохраняет этот контракт. Backend сериализует `datetime2(3)` как UTC, `bit` как JSON-значения `true` и `false`, а `decimal(12,2)` как денежную строку.
-- Списки, обозначенные `Page<T>`, возвращают `{items: T[], total: integer, limit: integer, offset: integer}`. Они принимают `limit` от 1 до 100 (по умолчанию 20) и `offset` от 0 (по умолчанию 0). Порядок по умолчанию — `id` по возрастанию, для избранного — `attraction_id`, для плана — дата, время (пустое в конце) и `id`.
+- Списки, обозначенные `Page<T>`, возвращают `{items: T[], total: integer, limit: integer, offset: integer}`. Они принимают `limit` от 1 до 100 (по умолчанию 20) и `offset` от 0 (по умолчанию 0). Порядок по умолчанию — `id` по возрастанию, для избранного — `attraction_id`, для плана — дата, время (пустое в конце) и `id`, для расходов — `spent_on` по убыванию, затем `id` по убыванию.
 - `POST` принимает перечисленные поля. Знак `?` означает, что поле можно опустить, а пустое nullable-поле можно передать как `null`. При `PATCH` передаются только изменяемые поля из указанного набора, требуется хотя бы одно поле. Обязательные поля базы допускают только значения своего типа. Успешный `204` возвращается без тела.
 - «Все» включает гостей. «Вход» требует `Authorization: Bearer <access_token>` и допускает обе роли аккаунта. «Владелец» означает владельца путешествия или отзыва. «Участник» включает владельца, редактора и наблюдателя. Роль аккаунта `admin` даёт права управления каталогом и модерации отзывов. Доступ к поездкам определяется участием, к личным фотографиям — владением.
 - Ошибки имеют форму `{"error":{"code":"validation_error","message":"…","fields":{}}}`. `fields` необязателен. Основные статусы — `401` при отсутствующем или недействительном токене и неверном входе, `403` при недостаточной роли, `404` при отсутствующей записи, чужом личном ресурсе или несовпадении дочерней записи с родителем, `409` при конфликте уникальности, ссылок или текущего состояния, `422` при неверных входных данных.
@@ -31,7 +31,7 @@
 | `Expense` | `id, category_id, amount, spent_on, description` |
 | `ExpenseSummary` | `currency, budget, total, remaining, by_category: [{category_id, name, total}]`. `remaining` равен бюджету минус расходы, может быть отрицательным и равен `null`, если бюджет не задан. Категории без расходов опускаются. |
 | `VisitStats` | `country_count, city_count` — количества уникальных посещённых стран и городов. |
-| `Countdown` | `start_date, days_left, timezone`. `days_left` — целое число или `null`. |
+| `Countdown` | `start_date, days_left, timezone`. `start_date` может быть `null`. Для поездки со статусом `planned` и датой старта сегодня или позже `days_left` содержит число календарных дней до старта в указанном часовом поясе. В день старта возвращается `0`. Для прошедшей или отсутствующей даты и остальных статусов возвращается `null`. |
 
 ## Поиск и фильтрация
 
@@ -120,7 +120,7 @@
 | `POST /cities` | `country_id, name, region?` | `201 City` | Админ |
 | `PATCH /cities/{city_id}` | ID и `name?, region?` | `200 City` | Админ |
 | `DELETE /cities/{city_id}` | ID города | `204` | Админ |
-| `GET /expense-categories` | Пагинация | `200 Page<ExpenseCategory>` | Вход |
+| `GET /expense-categories` | — | `200 ExpenseCategory[]`, массив по возрастанию `id` без пагинации | Вход |
 
 Страна существующего города фиксируется при создании. Начальные страны, города, достопримечательности и категории расходов доступны через соответствующие маршруты чтения после заполнения базы.
 
@@ -140,21 +140,23 @@
 
 | Метод и путь | Вход | Успех | Доступ |
 | --- | --- | --- | --- |
-| `GET /trips/{trip_id}/plan-items` | ID путешествия, query `day_date?`, пагинация | `200 Page<PlanItem>` | Владелец |
-| `POST /trips/{trip_id}/plan-items` | ID путешествия и `day_date, title, starts_at?, notes?, attraction_id?` | `201 PlanItem` | Владелец |
-| `PATCH /trips/{trip_id}/plan-items/{item_id}` | ID путешествия и занятия, поля создания | `200 PlanItem` | Владелец |
-| `DELETE /trips/{trip_id}/plan-items/{item_id}` | ID путешествия и занятия | `204` | Владелец |
-| `GET /trips/{trip_id}/packing-items` | ID путешествия, query `is_ready?`, пагинация | `200 Page<PackingItem>` | Владелец |
-| `POST /trips/{trip_id}/packing-items` | ID путешествия и `name, is_ready?` (по умолчанию `false`) | `201 PackingItem` | Владелец |
-| `PATCH /trips/{trip_id}/packing-items/{item_id}` | ID путешествия и вещи, `name?, is_ready?` | `200 PackingItem` | Владелец |
-| `DELETE /trips/{trip_id}/packing-items/{item_id}` | ID путешествия и вещи | `204` | Владелец |
-| `GET /trips/{trip_id}/expenses` | ID путешествия, query `category_id?`, пагинация | `200 Page<Expense>` | Владелец |
-| `POST /trips/{trip_id}/expenses` | ID путешествия и `category_id, amount, spent_on, description?` | `201 Expense` | Владелец |
-| `PATCH /trips/{trip_id}/expenses/{expense_id}` | ID путешествия и расхода, поля создания | `200 Expense` | Владелец |
-| `DELETE /trips/{trip_id}/expenses/{expense_id}` | ID путешествия и расхода | `204` | Владелец |
-| `GET /trips/{trip_id}/expense-summary` | ID путешествия | `200 ExpenseSummary` по всем расходам | Владелец |
+| `GET /trips/{trip_id}/plan-items` | ID путешествия, query `day_date?`, пагинация | `200 Page<PlanItem>` | Участник |
+| `POST /trips/{trip_id}/plan-items` | ID путешествия и `day_date, title, starts_at?, notes?, attraction_id?` | `201 PlanItem` | Владелец или редактор |
+| `PATCH /trips/{trip_id}/plan-items/{item_id}` | ID путешествия и занятия, поля создания | `200 PlanItem` | Владелец или редактор |
+| `DELETE /trips/{trip_id}/plan-items/{item_id}` | ID путешествия и занятия | `204` | Владелец или редактор |
+| `GET /trips/{trip_id}/packing-items` | ID путешествия, query `is_ready?`, пагинация | `200 Page<PackingItem>` | Участник |
+| `POST /trips/{trip_id}/packing-items` | ID путешествия и `name, is_ready?` (по умолчанию `false`) | `201 PackingItem` | Владелец или редактор |
+| `PATCH /trips/{trip_id}/packing-items/{item_id}` | ID путешествия и вещи, `name?, is_ready?` | `200 PackingItem` | Владелец или редактор |
+| `DELETE /trips/{trip_id}/packing-items/{item_id}` | ID путешествия и вещи | `204` | Владелец или редактор |
+| `GET /trips/{trip_id}/expenses` | ID путешествия, query `category_id?`, пагинация | `200 Page<Expense>`, порядок `spent_on DESC, id DESC` | Участник |
+| `POST /trips/{trip_id}/expenses` | ID путешествия и `category_id, amount, spent_on, description?` | `201 Expense` | Владелец или редактор |
+| `PATCH /trips/{trip_id}/expenses/{expense_id}` | ID путешествия и расхода, поля создания | `200 Expense` | Владелец или редактор |
+| `DELETE /trips/{trip_id}/expenses/{expense_id}` | ID путешествия и расхода | `204` | Владелец или редактор |
+| `GET /trips/{trip_id}/expense-summary` | ID путешествия | `200 ExpenseSummary` по всем расходам | Участник |
 | `GET /users/me/visit-stats` | — | `200 VisitStats` | Вход |
-| `GET /trips/{trip_id}/countdown` | ID путешествия, query `timezone?` в формате IANA, например `Europe/Moscow`, по умолчанию `UTC` | `200 Countdown` по правилам схемы | Владелец |
+| `GET /trips/{trip_id}/countdown` | ID путешествия, query `timezone?` в формате IANA, например `Europe/Moscow`, по умолчанию `UTC` | `200 Countdown`. Неизвестный часовой пояс возвращает `422`. | Участник |
+
+Посторонний пользователь, включая администратора без участия в поездке, получает `404`. При попытке записи наблюдатель получает `403`. Статистика посещений учитывает собственные поездки пользователя со статусом `visited`.
 
 ## Карты
 
