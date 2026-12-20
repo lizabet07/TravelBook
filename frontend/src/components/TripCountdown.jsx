@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react'
 import { Plane, CalendarDays, RefreshCw } from 'lucide-react'
 import { request } from '../api/client'
@@ -20,6 +19,7 @@ function TripCountdown({ token, tripId, status, startDate }) {
 
     setLoading(true)
     setError('')
+    setData(null)
 
     const timezone =
       Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
@@ -54,6 +54,10 @@ function TripCountdown({ token, tripId, status, startDate }) {
     return null
   }
 
+  if (!loading && !error && data?.days_left == null) {
+    return null
+  }
+
   function getDayWord(days) {
     const lastTwo = Math.abs(days) % 100
     const last = Math.abs(days) % 10
@@ -82,6 +86,7 @@ function TripCountdown({ token, tripId, status, startDate }) {
             <p>{error}</p>
 
             <button
+              type="button"
               className="countdown-retry"
               onClick={() => setReload(prev => prev + 1)}
             >
@@ -89,8 +94,6 @@ function TripCountdown({ token, tripId, status, startDate }) {
               Повторить
             </button>
           </>
-        ) : data?.days_left == null ? (
-          <h2>Дата начала не определена</h2>
         ) : data.days_left > 0 ? (
           <>
             <h2>До путешествия осталось</h2>

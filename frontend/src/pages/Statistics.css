@@ -455,3 +455,269 @@
     font-size: 19px;
   }
 }
+/* Финальное оформление статистики */
+
+.statistics-page .statistics-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  padding: 32px;
+  margin-bottom: 26px;
+  background: linear-gradient(
+    120deg,
+    #e3ebdc,
+    #f0f4eb
+  );
+  border: 1px solid #dce5d6;
+  border-radius: 22px;
+  overflow: hidden;
+}
+
+.statistics-banner > div {
+  min-width: 0;
+}
+
+.statistics-banner span {
+  display: block;
+  margin-bottom: 12px;
+  color: #66855d;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.statistics-banner h2 {
+  margin: 0 0 12px;
+  color: #344b35;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.statistics-banner p {
+  margin: 0;
+  color: #788574;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.statistics-banner > svg {
+  flex-shrink: 0;
+  width: 100px;
+  height: 100px;
+  color: #8ca681;
+}
+
+/* Карточки показателей */
+
+.statistics-page .statistics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 26px;
+}
+
+.statistics-page .statistics-card {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 7px 16px;
+  padding: 24px;
+  min-height: 120px;
+  background: #ffffff;
+  border: 1px solid #e5ebe1;
+  border-radius: 18px;
+}
+
+.statistics-card .statistics-card-icon {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  width: 56px;
+  height: 56px;
+  border-radius: 15px;
+  background: #eaf0e5;
+}
+
+.statistics-page .statistics-card > span {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  align-self: end;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #788574;
+}
+
+.statistics-page .statistics-card > strong {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  font-size: 30px;
+  line-height: 1.2;
+  color: #344b35;
+}
+
+/* Статусы путешествий */
+
+.statistics-page .statistics-progress-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.statistics-progress-label span {
+  color: #788574;
+}
+
+.statistics-progress-label strong {
+  color: #344b35;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.statistics-page .statistics-progress-track {
+  height: 10px;
+  background: #edf1e9;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+/* Общий прогресс */
+
+.statistics-completion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 0;
+}
+
+.statistics-completion strong {
+  display: block;
+  font-size: 38px;
+  font-weight: 700;
+  color: #66855d;
+}
+
+.statistics-completion p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: #788574;
+}
+
+.statistics-note {
+  margin: 16px 0;
+  font-size: 14px;
+  color: #788574;
+  line-height: 1.6;
+}
+
+/* Список стран */
+
+.statistics-country-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 15px 0;
+}
+
+.statistics-country {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  background: #edf2e8;
+  color: #526f49;
+  border: 1px solid #e0e8d9;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+/* Кнопки */
+
+.statistics-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  background: #66855d;
+  color: #ffffff;
+  border: none;
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.statistics-primary:hover {
+  background: #55744d;
+}
+
+/* Планшеты */
+
+@media (max-width: 1100px) {
+  .statistics-page .statistics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .statistics-page .statistics-card {
+    padding: 20px;
+  }
+}
+
+/* Телефоны */
+
+@media (max-width: 600px) {
+  .statistics-page .statistics-banner {
+    padding: 22px;
+    gap: 15px;
+    border-radius: 16px;
+  }
+
+  .statistics-banner h2 {
+    font-size: 22px;
+  }
+
+  .statistics-banner p {
+    font-size: 13px;
+  }
+
+  .statistics-banner > svg {
+    width: 48px;
+    height: 48px;
+  }
+
+  .statistics-page .statistics-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .statistics-page .statistics-card {
+    padding: 18px;
+    min-height: 95px;
+  }
+
+  .statistics-page .statistics-card > strong {
+    font-size: 26px;
+  }
+
+  .statistics-page .statistics-section {
+    padding: 18px;
+  }
+
+  .statistics-completion strong {
+    font-size: 32px;
+  }
+
+  .statistics-progress-label {
+    font-size: 13px;
+  }
+}

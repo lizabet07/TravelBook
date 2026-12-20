@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react'
 
 import {
@@ -61,7 +60,11 @@ function formatDate(value) {
     : 'Не указана'
 }
 
-function TripExpenses({ token, tripId }) {
+function TripExpenses({
+  token,
+  tripId,
+  canEdit = false
+}) {
   const [categories, setCategories] = useState([])
   const [expenses, setExpenses] = useState([])
   const [summary, setSummary] = useState(null)
@@ -129,6 +132,8 @@ function TripExpenses({ token, tripId }) {
   }
 
   function changeField(event) {
+    if (!canEdit) return
+
     const { name, value } = event.target
 
     setForm(prev => ({
@@ -142,6 +147,8 @@ function TripExpenses({ token, tripId }) {
   // Открытие формы добавления
 
   function openCreate() {
+    if (!canEdit) return
+
     setEditingId(null)
     setForm(emptyForm())
     setActionError('')
@@ -151,6 +158,8 @@ function TripExpenses({ token, tripId }) {
   // Открытие формы редактирования
 
   function openEdit(expense) {
+    if (!canEdit) return
+
     setEditingId(expense.id)
 
     setForm({
@@ -176,7 +185,7 @@ function TripExpenses({ token, tripId }) {
   async function handleSubmit(event) {
     event.preventDefault()
 
-    if (busy || loading || error) return
+    if (!canEdit || busy || loading || error) return
 
     setActionError('')
 
@@ -237,7 +246,7 @@ function TripExpenses({ token, tripId }) {
   // Удаление расхода
 
   async function handleDelete(expenseId) {
-    if (busy || loading || error) return
+    if (!canEdit || busy || loading || error) return
 
     if (!window.confirm('Удалить этот расход?')) {
       return
@@ -304,15 +313,24 @@ function TripExpenses({ token, tripId }) {
 
           <div>
             <h2>Расходы путешествия</h2>
-            <p>Контролируй свой бюджет</p>
+
+            <p>
+              {canEdit
+                ? 'Контролируй свой бюджет'
+                : 'Просмотр расходов путешествия'}
+            </p>
           </div>
         </div>
 
-        {!loading && !error && summary && (
+        {canEdit && !loading && !error && summary && (
           <button
             className="expenses-primary"
             onClick={openCreate}
-            disabled={busy || showForm || categories.length === 0}
+            disabled={
+              busy ||
+              showForm ||
+              categories.length === 0
+            }
           >
             <Plus size={19} />
             Добавить расход
@@ -408,7 +426,7 @@ function TripExpenses({ token, tripId }) {
 
           {/* Форма расхода */}
 
-          {showForm && (
+          {canEdit && showForm && (
             <form
               className="expense-form"
               onSubmit={handleSubmit}
@@ -546,7 +564,10 @@ function TripExpenses({ token, tripId }) {
                 const percentage = total > 0
                   ? Math.min(
                       100,
-                      Math.max(0, Number(category.total) / total * 100)
+                      Math.max(
+                        0,
+                        Number(category.total) / total * 100
+                      )
                     )
                   : 0
 
@@ -620,7 +641,9 @@ function TripExpenses({ token, tripId }) {
               <p>
                 {categoryFilter
                   ? 'Нет расходов в этой категории'
-                  : 'Ты пока не добавила ни одного расхода'}
+                  : canEdit
+                    ? 'Ты пока не добавила ни одного расхода'
+                    : 'В путешествии пока нет расходов'}
               </p>
             </div>
           ) : (
@@ -655,27 +678,29 @@ function TripExpenses({ token, tripId }) {
                     {formatMoney(expense.amount, currency)}
                   </strong>
 
-                  <div className="expense-item-actions">
+                  {canEdit && (
+                    <div className="expense-item-actions">
 
-                    <button
-                      className="expense-icon-button"
-                      onClick={() => openEdit(expense)}
-                      disabled={busy}
-                      aria-label="Редактировать расход"
-                    >
-                      <Pencil size={18} />
-                    </button>
+                      <button
+                        className="expense-icon-button"
+                        onClick={() => openEdit(expense)}
+                        disabled={busy}
+                        aria-label="Редактировать расход"
+                      >
+                        <Pencil size={18} />
+                      </button>
 
-                    <button
-                      className="expense-icon-button expense-delete"
-                      onClick={() => handleDelete(expense.id)}
-                      disabled={busy}
-                      aria-label="Удалить расход"
-                    >
-                      <Trash2 size={18} />
-                    </button>
+                      <button
+                        className="expense-icon-button expense-delete"
+                        onClick={() => handleDelete(expense.id)}
+                        disabled={busy}
+                        aria-label="Удалить расход"
+                      >
+                        <Trash2 size={18} />
+                      </button>
 
-                  </div>
+                    </div>
+                  )}
 
                 </article>
               ))}

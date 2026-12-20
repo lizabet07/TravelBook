@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react'
 
 import {
@@ -125,7 +124,13 @@ function LoadingState({ loading, error, refresh }) {
 
 // План по дням
 
-function TripPlan({ token, tripId, startDate, cityIds }) {
+function TripPlan({
+  token,
+  tripId,
+  startDate,
+  cityIds,
+  canEdit
+}) {
   const {
     items,
     loading,
@@ -171,6 +176,8 @@ function TripPlan({ token, tripId, startDate, cityIds }) {
   )
 
   function changeField(event) {
+    if (!canEdit) return
+
     const { name, value } = event.target
 
     setForm(prev => ({
@@ -182,6 +189,8 @@ function TripPlan({ token, tripId, startDate, cityIds }) {
   }
 
   function openCreate() {
+    if (!canEdit) return
+
     setEditingId(null)
     setForm(emptyPlan(startDate))
     setActionError('')
@@ -189,6 +198,8 @@ function TripPlan({ token, tripId, startDate, cityIds }) {
   }
 
   function openEdit(item) {
+    if (!canEdit) return
+
     setEditingId(item.id)
 
     setForm({
@@ -215,7 +226,7 @@ function TripPlan({ token, tripId, startDate, cityIds }) {
   async function handleSubmit(event) {
     event.preventDefault()
 
-    if (busy || loading || error) return
+    if (!canEdit || busy || loading || error) return
 
     if (!form.title.trim() || !form.day_date) {
       setActionError('Укажи название и дату занятия')
@@ -260,8 +271,11 @@ function TripPlan({ token, tripId, startDate, cityIds }) {
   }
 
   async function handleDelete(itemId) {
-    if (busy || loading || error) return
-    if (!window.confirm('Удалить занятие из плана?')) return
+    if (!canEdit || busy || loading || error) return
+
+    if (!window.confirm('Удалить занятие из плана?')) {
+      return
+    }
 
     setBusy(true)
     setActionError('')
@@ -304,11 +318,16 @@ function TripPlan({ token, tripId, startDate, cityIds }) {
 
           <div>
             <h2>План путешествия</h2>
-            <p>Распланируй каждый день поездки</p>
+
+            <p>
+              {canEdit
+                ? 'Распланируй каждый день поездки'
+                : 'Просмотр плана путешествия'}
+            </p>
           </div>
         </div>
 
-        {!loading && !error && (
+        {canEdit && !loading && !error && (
           <button
             className="organizer-primary"
             onClick={openCreate}
@@ -330,7 +349,7 @@ function TripPlan({ token, tripId, startDate, cityIds }) {
       ) : (
         <>
 
-          {showForm && (
+          {canEdit && showForm && (
             <form
               className="organizer-form"
               onSubmit={handleSubmit}
@@ -447,7 +466,11 @@ function TripPlan({ token, tripId, startDate, cityIds }) {
                   className="organizer-primary"
                   disabled={busy}
                 >
-                  {busy ? 'Сохраняем...' : 'Сохранить'}
+                  <Check size={18} />
+
+                  {busy
+                    ? 'Сохранение...'
+                    : 'Сохранить'}
                 </button>
 
               </div>
@@ -461,37 +484,32 @@ function TripPlan({ token, tripId, startDate, cityIds }) {
             </p>
           )}
 
-          {days.length === 0 ? (
+          {sortedItems.length === 0 && (
             <div className="organizer-empty">
-
-              <CalendarDays size={42} />
-
-              <h3>План пока пуст</h3>
+              <CalendarDays size={38} />
 
               <p>
-                Добавь первое занятие для своего путешествия.
+                {canEdit
+                  ? 'Добавь первое занятие в план'
+                  : 'План путешествия пока пуст'}
               </p>
-
             </div>
-          ) : days.map((day, index) => (
-            <div className="organizer-day" key={day}>
+          )}
 
-              <div className="organizer-day-heading">
+          {days.map(day => (
+            <div
+              className="organizer-day"
+              key={day}
+            >
 
-                <span>День плана {index + 1}</span>
-
-                <h3>{formatDate(day)}</h3>
-
-              </div>
+              <h3>{formatDate(day)}</h3>
 
               {sortedItems
                 .filter(item => item.day_date === day)
                 .map(item => {
-
-                  const attraction = attractions.find(
-                    place =>
-                      String(place.id) ===
-                      String(item.attraction_id)
+                  const attraction = attractions.find(place =>
+                    String(place.id) ===
+                    String(item.attraction_id)
                   )
 
                   return (
@@ -502,6 +520,7 @@ function TripPlan({ token, tripId, startDate, cityIds }) {
 
                       <div className="organizer-time">
                         <Clock size={17} />
+
                         {item.starts_at
                           ? item.starts_at.slice(0, 5)
                           : 'Без времени'}
@@ -524,27 +543,29 @@ function TripPlan({ token, tripId, startDate, cityIds }) {
 
                       </div>
 
-                      <div className="organizer-actions">
+                      {canEdit && (
+                        <div className="organizer-actions">
 
-                        <button
-                          className="organizer-icon-button"
-                          onClick={() => openEdit(item)}
-                          disabled={busy}
-                          aria-label="Редактировать занятие"
-                        >
-                          <Pencil size={17} />
-                        </button>
+                          <button
+                            className="organizer-icon-button"
+                            onClick={() => openEdit(item)}
+                            disabled={busy}
+                            aria-label="Редактировать занятие"
+                          >
+                            <Pencil size={17} />
+                          </button>
 
-                        <button
-                          className="organizer-icon-button organizer-delete"
-                          onClick={() => handleDelete(item.id)}
-                          disabled={busy}
-                          aria-label="Удалить занятие"
-                        >
-                          <Trash2 size={17} />
-                        </button>
+                          <button
+                            className="organizer-icon-button organizer-delete"
+                            onClick={() => handleDelete(item.id)}
+                            disabled={busy}
+                            aria-label="Удалить занятие"
+                          >
+                            <Trash2 size={17} />
+                          </button>
 
-                      </div>
+                        </div>
+                      )}
 
                     </article>
                   )
@@ -562,7 +583,7 @@ function TripPlan({ token, tripId, startDate, cityIds }) {
 
 // Список вещей
 
-function TripPacking({ token, tripId }) {
+function TripPacking({ token, tripId, canEdit }) {
   const {
     items,
     loading,
@@ -597,6 +618,8 @@ function TripPacking({ token, tripId }) {
   }
 
   function openEdit(item) {
+    if (!canEdit) return
+
     setEditingId(item.id)
     setName(item.name)
     setActionError('')
@@ -605,7 +628,15 @@ function TripPacking({ token, tripId }) {
   async function handleSubmit(event) {
     event.preventDefault()
 
-    if (busy || loading || error || !name.trim()) return
+    if (
+      !canEdit ||
+      busy ||
+      loading ||
+      error ||
+      !name.trim()
+    ) {
+      return
+    }
 
     setBusy(true)
     setActionError('')
@@ -637,7 +668,7 @@ function TripPacking({ token, tripId }) {
   }
 
   async function toggleItem(item) {
-    if (busy || loading || error) return
+    if (!canEdit || busy || loading || error) return
 
     setBusy(true)
     setActionError('')
@@ -661,8 +692,11 @@ function TripPacking({ token, tripId }) {
   }
 
   async function handleDelete(itemId) {
-    if (busy || loading || error) return
-    if (!window.confirm('Удалить вещь из списка?')) return
+    if (!canEdit || busy || loading || error) return
+
+    if (!window.confirm('Удалить вещь из списка?')) {
+      return
+    }
 
     setBusy(true)
     setActionError('')
@@ -694,7 +728,12 @@ function TripPacking({ token, tripId }) {
 
           <div>
             <h2>Список вещей</h2>
-            <p>Не забудь ничего важного</p>
+
+            <p>
+              {canEdit
+                ? 'Не забудь ничего важного'
+                : 'Просмотр списка вещей'}
+            </p>
           </div>
         </div>
 
@@ -735,48 +774,50 @@ function TripPacking({ token, tripId }) {
 
           </div>
 
-          <form
-            className="packing-form"
-            onSubmit={handleSubmit}
-          >
-
-            <input
-              value={name}
-              onChange={event => {
-                setName(event.target.value)
-                setActionError('')
-              }}
-              placeholder="Например, паспорт"
-              aria-label="Название вещи"
-              required
-            />
-
-            <button
-              type="submit"
-              className="organizer-primary"
-              disabled={busy || !name.trim()}
+          {canEdit && (
+            <form
+              className="packing-form"
+              onSubmit={handleSubmit}
             >
-              {editingId !== null
-                ? <Check size={18} />
-                : <Plus size={18} />}
 
-              {editingId !== null
-                ? 'Сохранить'
-                : 'Добавить'}
-            </button>
+              <input
+                value={name}
+                onChange={event => {
+                  setName(event.target.value)
+                  setActionError('')
+                }}
+                placeholder="Например, паспорт"
+                aria-label="Название вещи"
+                required
+              />
 
-            {editingId !== null && (
               <button
-                type="button"
-                className="organizer-secondary"
-                disabled={busy}
-                onClick={cancelEdit}
+                type="submit"
+                className="organizer-primary"
+                disabled={busy || !name.trim()}
               >
-                Отмена
-              </button>
-            )}
+                {editingId !== null
+                  ? <Check size={18} />
+                  : <Plus size={18} />}
 
-          </form>
+                {editingId !== null
+                  ? 'Сохранить'
+                  : 'Добавить'}
+              </button>
+
+              {editingId !== null && (
+                <button
+                  type="button"
+                  className="organizer-secondary"
+                  disabled={busy}
+                  onClick={cancelEdit}
+                >
+                  Отмена
+                </button>
+              )}
+
+            </form>
+          )}
 
           {actionError && (
             <p className="organizer-error" role="alert">
@@ -812,7 +853,9 @@ function TripPacking({ token, tripId }) {
 
               <p>
                 {items.length === 0
-                  ? 'Добавь первую вещь в список'
+                  ? canEdit
+                    ? 'Добавь первую вещь в список'
+                    : 'Список вещей пока пуст'
                   : 'В этой категории пока нет вещей'}
               </p>
 
@@ -834,34 +877,36 @@ function TripPacking({ token, tripId }) {
                       type="checkbox"
                       checked={item.is_ready}
                       onChange={() => toggleItem(item)}
-                      disabled={busy}
+                      disabled={!canEdit || busy}
                     />
 
                     <span>{item.name}</span>
 
                   </label>
 
-                  <div className="organizer-actions">
+                  {canEdit && (
+                    <div className="organizer-actions">
 
-                    <button
-                      className="organizer-icon-button"
-                      onClick={() => openEdit(item)}
-                      disabled={busy}
-                      aria-label="Редактировать вещь"
-                    >
-                      <Pencil size={17} />
-                    </button>
+                      <button
+                        className="organizer-icon-button"
+                        onClick={() => openEdit(item)}
+                        disabled={busy}
+                        aria-label="Редактировать вещь"
+                      >
+                        <Pencil size={17} />
+                      </button>
 
-                    <button
-                      className="organizer-icon-button organizer-delete"
-                      onClick={() => handleDelete(item.id)}
-                      disabled={busy}
-                      aria-label="Удалить вещь"
-                    >
-                      <Trash2 size={17} />
-                    </button>
+                      <button
+                        className="organizer-icon-button organizer-delete"
+                        onClick={() => handleDelete(item.id)}
+                        disabled={busy}
+                        aria-label="Удалить вещь"
+                      >
+                        <Trash2 size={17} />
+                      </button>
 
-                  </div>
+                    </div>
+                  )}
 
                 </article>
               ))}
@@ -876,11 +921,14 @@ function TripPacking({ token, tripId }) {
   )
 }
 
+// Главный компонент
+
 function TripOrganizer({
   token,
   tripId,
   startDate,
-  cityIds = []
+  cityIds = [],
+  canEdit = false
 }) {
   if (!token || !tripId) return null
 
@@ -891,11 +939,13 @@ function TripOrganizer({
         tripId={tripId}
         startDate={startDate}
         cityIds={cityIds}
+        canEdit={canEdit}
       />
 
       <TripPacking
         token={token}
         tripId={tripId}
+        canEdit={canEdit}
       />
     </>
   )

@@ -37,10 +37,12 @@ import TripForm from '../components/TripForm'
 import TripMap from '../components/TripMap'
 import TripMembers from '../components/TripMembers'
 import TripExpenses from '../components/TripExpenses'
-import './TripDetails.css'
-import './TripDetailsPrint.css'
 import TripOrganizer from '../components/TripOrganizer'
 import TripCountdown from '../components/TripCountdown'
+
+import './TripDetails.css'
+import './TripDetailsPrint.css'
+
 const statuses = {
   wishlist: 'Хочу посетить',
   planned: 'Запланировано',
@@ -56,7 +58,7 @@ const roles = {
 function formatDate(date) {
   if (!date) return 'Не указана'
 
-  return new Date(date + 'T00:00:00')
+  return new Date(`${date}T00:00:00`)
     .toLocaleDateString('ru-RU')
 }
 
@@ -73,7 +75,14 @@ function formatBudget(budget, currency) {
   }
 }
 
+function getPhotoUrl(photo) {
+  if (!photo?.content_url) return null
+
+  return `${API_URL.replace(/\/$/, '')}/${photo.content_url.replace(/^\//, '')}`
+}
+
 // Фотография из каталога
+
 function CatalogPhoto({ photo, name }) {
   const [failed, setFailed] = useState(false)
 
@@ -84,7 +93,7 @@ function CatalogPhoto({ photo, name }) {
 
         {photo?.content_url && !failed && (
           <img
-            src={`${API_URL.replace(/\/$/, '')}/${photo.content_url.replace(/^\//, '')}`}
+            src={getPhotoUrl(photo)}
             alt={name}
             onError={() => setFailed(true)}
           />
@@ -140,6 +149,7 @@ function TripDetails({ token }) {
   const [busy, setBusy] = useState(false)
 
   // Фотографии путешествия
+
   const [tripPhotos, setTripPhotos] = useState([])
   const [tripPhotoUrls, setTripPhotoUrls] = useState({})
   const [tripPhotoErrors, setTripPhotoErrors] = useState({})
@@ -147,21 +157,40 @@ function TripDetails({ token }) {
   const [tripPhotosError, setTripPhotosError] = useState('')
   const [loadedTripToken, setLoadedTripToken] = useState(null)
 
-  const canViewPhotos =
+  // Проверка прав доступа
+
+  const canViewTripFeatures =
     Boolean(token) &&
     loadedTripToken === token &&
     !loading &&
     !error &&
     String(trip?.id) === String(id) &&
+    ['owner', 'editor', 'viewer'].includes(trip?.access_role)
+
+  const canEditTripFeatures =
+    canViewTripFeatures &&
+    ['owner', 'editor'].includes(trip?.access_role)
+
+  const canViewPhotos =
+    canViewTripFeatures &&
+    trip?.access_role === 'owner'
+
+  const canEdit = canEditTripFeatures
+
+  const canDelete =
+    canViewTripFeatures &&
     trip?.access_role === 'owner'
 
   // Загружаем путешествие
+
   useEffect(() => {
     if (!token) return
 
     let active = true
 
     setLoading(true)
+    setError(null)
+    setEditing(null)
 
     getTripForEdit(token, id)
       .then(result => {
@@ -172,7 +201,11 @@ function TripDetails({ token }) {
         setError(null)
       })
       .catch(err => {
-        if (active) setError(err)
+        if (active) {
+          setError(err)
+          setTrip(null)
+          setLoadedTripToken(null)
+        }
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -184,6 +217,7 @@ function TripDetails({ token }) {
   }, [token, id, reload])
 
   // Загружаем страны и города
+
   useEffect(() => {
     if (!token) return
 
@@ -213,7 +247,9 @@ function TripDetails({ token }) {
     }
   }, [token, reload])
 
-  // Загружаем список личных фотографий путешествия
+  // Загружаем личные фотографии.
+  // Доступ есть только у владельца.
+
   useEffect(() => {
     setTripPhotos([])
     setTripPhotosError('')
@@ -236,7 +272,8 @@ function TripDetails({ token }) {
       .catch(err => {
         if (active) {
           setTripPhotosError(
-            err.message || 'Не удалось загрузить фотографии.'
+            err.message ||
+            'Не удалось загрузить фотографии.'
           )
         }
       })
@@ -252,6 +289,7 @@ function TripDetails({ token }) {
   }, [token, id, reload, canViewPhotos])
 
   // Загружаем содержимое фотографий с авторизацией
+
   useEffect(() => {
     let active = true
     const objectUrls = []
@@ -295,7 +333,8 @@ function TripDetails({ token }) {
           setTripPhotoErrors(prev => ({
             ...prev,
             [photo.id]:
-              err.message || 'Не удалось загрузить фотографию'
+              err.message ||
+              'Не удалось загрузить фотографию'
           }))
         }
       }
@@ -305,7 +344,6 @@ function TripDetails({ token }) {
       loadPhoto(photo)
     })
 
-    // Освобождаем временные ссылки
     return () => {
       active = false
 
@@ -315,16 +353,18 @@ function TripDetails({ token }) {
     }
   }, [tripPhotos, token, id, canViewPhotos])
 
-  // Обновление страницы путешествия
+  // Обновление путешествия
+
   function refreshDetails() {
     setError(null)
     setLoading(true)
     setReload(prev => prev + 1)
   }
 
-  // Редактирование
+  // Редактирование путешествия
+
   async function handleEdit() {
-    if (busy) return
+    if (!canEdit || busy) return
 
     setBusy(true)
     setActionError('')
@@ -342,8 +382,10 @@ function TripDetails({ token }) {
     }
   }
 
+  // Скачивание PDF с сервера
+
   async function handleDownloadPdf() {
-    if (!token || !trip || busy) return
+    if (!canViewTripFeatures || busy) return
 
     setBusy(true)
     setActionError('')
@@ -384,51 +426,10 @@ function TripDetails({ token }) {
     }
   }
 
-  async function handleDownloadPdf() {
-    if (!token || !trip || busy) return
+  // Удаление путешествия
 
-    setBusy(true)
-    setActionError('')
-
-    try {
-      const blob = await exportTripPdf(token, id)
-
-      if (
-        !blob ||
-        await blob.slice(0, 5).text() !== '%PDF-'
-      ) {
-        throw new Error('Сервер не вернул PDF-файл')
-      }
-
-      const url = URL.createObjectURL(blob)
-
-      const link = document.createElement('a')
-
-      link.href = url
-      link.download = `travelbook-trip-${id}.pdf`
-
-      document.body.appendChild(link)
-
-      link.click()
-      link.remove()
-
-      setTimeout(() => {
-        URL.revokeObjectURL(url)
-      }, 30000)
-
-    } catch (err) {
-      setActionError(
-        `Не удалось скачать PDF: ${err.message || 'Ошибка сервера'
-        }. Можно воспользоваться печатью.`
-      )
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  // Удаление
   async function handleDelete() {
-    if (busy) return
+    if (!canDelete || busy) return
 
     const confirmed = window.confirm(
       `Удалить путешествие «${trip.title}»? Его личные фотографии также будут удалены.`
@@ -444,13 +445,16 @@ function TripDetails({ token }) {
 
       navigate('/trips', { replace: true })
     } catch {
-      setActionError('Не удалось удалить путешествие.')
+      setActionError(
+        'Не удалось удалить путешествие.'
+      )
     } finally {
       setBusy(false)
     }
   }
 
   // Если пользователь не авторизован
+
   if (!token) {
     return (
       <div className="profile-guest">
@@ -458,57 +462,80 @@ function TripDetails({ token }) {
 
         <h1>Информация о путешествии</h1>
 
-        <p>Войди в аккаунт, чтобы открыть путешествие.</p>
+        <p>
+          Войди в аккаунт, чтобы открыть путешествие.
+        </p>
 
-        <Link to="/login" className="primary-button">
+        <Link
+          to="/login"
+          className="primary-button"
+        >
           Войти
         </Link>
       </div>
     )
   }
 
-  if (loading || (!error && String(trip?.id) !== String(id))) {
+  // Состояние загрузки
+
+  if (
+    loading ||
+    (!error && loadedTripToken !== token) ||
+    (!error && String(trip?.id) !== String(id))
+  ) {
     return (
-      <div className="td-empty">
-        <Compass size={45} />
-        <p>Загружаем путешествие...</p>
+      <div className="trip-details">
+        <Link to="/trips" className="td-back">
+          <ArrowLeft size={20} />
+          Все путешествия
+        </Link>
+
+        <section className="td-section">
+          <p>Загружаем путешествие...</p>
+        </section>
       </div>
     )
   }
 
-  if (error || !trip) {
+  // Ошибка загрузки
+
+  if (error || !trip || !canViewTripFeatures) {
     return (
-      <div className="td-empty">
-        <h2>Не удалось открыть путешествие</h2>
+      <div className="trip-details">
 
-        <p>
-          {error?.status === 404
-            ? 'Путешествие не найдено или у тебя нет доступа.'
-            : error?.status === 401
-              ? 'Необходимо войти в аккаунт заново.'
-              : 'Проверь подключение к серверу.'}
-        </p>
+        <Link to="/trips" className="td-back">
+          <ArrowLeft size={20} />
+          Все путешествия
+        </Link>
 
-        {error?.status === 401 ? (
-          <Link to="/login" className="td-button">
-            Войти
-          </Link>
-        ) : (
+        <section className="td-section">
+
+          <h2>Путешествие недоступно</h2>
+
+          <p className="td-warning">
+            {error?.status === 404
+              ? 'Путешествие не найдено.'
+              : error?.status === 403
+                ? 'У тебя нет доступа к путешествию.'
+                : error?.message ||
+                'Не удалось открыть путешествие.'}
+          </p>
+
           <button
+            type="button"
             className="td-button"
             onClick={refreshDetails}
           >
             Повторить
           </button>
-        )}
 
-        <Link to="/trips" className="td-back">
-          <ArrowLeft size={18} />
-          Мои путешествия
-        </Link>
+        </section>
+
       </div>
     )
   }
+
+  // Получаем города и страны путешествия
 
   const tripCityIds = trip.city_ids || []
 
@@ -520,6 +547,16 @@ function TripDetails({ token }) {
     )
     .filter(Boolean)
 
+  const tripCountryIds = [
+    ...new Set(
+      tripCities.map(city => String(city.country_id))
+    )
+  ]
+
+  const tripCountries = countries.filter(country =>
+    tripCountryIds.includes(String(country.id))
+  )
+
   const firstCity = tripCities[0]
 
   const firstCountry = countries.find(
@@ -528,152 +565,196 @@ function TripDetails({ token }) {
   )
 
   const mainPhoto =
-    firstCity?.photo || firstCountry?.photo
-
-  const tripCountries = countries.filter(country =>
-    tripCities.some(city =>
-      String(city.country_id) === String(country.id)
-    )
-  )
-
-  const canEdit =
-    trip.access_role === 'owner' ||
-    trip.access_role === 'editor'
-
-  const canDelete = trip.access_role === 'owner'
+    firstCity?.photo ||
+    firstCountry?.photo ||
+    null
 
   return (
-    <div className="trip-details-page">
+    <div className="trip-details">
 
-      {/* Форма редактирования */}
-      {editing && (
-        <TripForm
-          token={token}
-          initialTrip={editing.data}
-          etag={editing.etag}
-          onClose={() => setEditing(null)}
-          onSaved={() => {
-            setEditing(null)
-            refreshDetails()
-          }}
-        />
-      )}
+      {/* Документ для печати */}
 
-      {/* Версия страницы для сохранения в PDF */}
       <section className="td-pdf-document">
 
         <header className="td-pdf-header">
-          <p className="td-pdf-brand">
-            TravelBook · Путешествие
-          </p>
+
+          <div className="td-pdf-brand">
+            TravelBook
+          </div>
 
           <h1>{trip.title}</h1>
 
-          <span className="td-pdf-status">
-            {statuses[trip.status] || trip.status}
-          </span>
-        </header>
-
-        <div className="td-pdf-info-grid">
-
-          <div className="td-pdf-info-card">
-            <span>Даты путешествия</span>
-            <strong>
-              {formatDate(trip.start_date)}
-              {' — '}
-              {formatDate(trip.end_date)}
-            </strong>
-          </div>
-
-          <div className="td-pdf-info-card">
-            <span>Бюджет</span>
-            <strong>
-              {formatBudget(trip.budget, trip.currency)}
-            </strong>
-          </div>
-
-          <div className="td-pdf-info-card">
-            <span>Страны</span>
-            <strong>
-              {tripCountries.length
-                ? tripCountries.map(country => country.name).join(', ')
-                : 'Не указаны'}
-            </strong>
-          </div>
-
-          <div className="td-pdf-info-card">
-            <span>Количество городов</span>
-            <strong>{tripCities.length}</strong>
-          </div>
-
-        </div>
-
-        <section className="td-pdf-section">
-          <h2>О путешествии</h2>
+          <p>
+            {statuses[trip.status]}
+          </p>
 
           <p>
-            {trip.description || 'Описание пока не добавлено.'}
+            {tripCities
+              .map(city => city.name)
+              .join(' · ')}
           </p>
-        </section>
 
-        {mainPhoto?.content_url && (
-          <section className="td-pdf-section">
-            <h2>Главная фотография</h2>
+        </header>
+
+        {mainPhoto && (
+          <div className="td-pdf-hero">
 
             <img
-              className="td-pdf-main-photo"
-              src={`${API_URL.replace(/\/$/, '')}/${mainPhoto.content_url.replace(/^\//, '')}`}
-              alt={firstCity?.name || firstCountry?.name || trip.title}
+              src={getPhotoUrl(mainPhoto)}
+              alt={trip.title}
             />
 
-            {mainPhoto.author && (
-              <small className="td-pdf-credit">
-                Фото: {mainPhoto.author}
-                {mainPhoto.credit ? ` · ${mainPhoto.credit}` : ''}
-                {mainPhoto.license_code ? ` · ${mainPhoto.license_code}` : ''}
-              </small>
-            )}
-          </section>
+            <p className="td-photo-credit">
+              Фото: {mainPhoto.author}
+
+              {mainPhoto.credit && (
+                <> · {mainPhoto.credit}</>
+              )}
+
+              {' · '}
+
+              <a href={mainPhoto.license_url}>
+                {mainPhoto.license_code}
+              </a>
+
+              {' · '}
+
+              <a href={mainPhoto.source_url}>
+                Источник
+              </a>
+            </p>
+
+          </div>
         )}
 
         <section className="td-pdf-section">
+
+          <h2>Информация о путешествии</h2>
+
+          <div className="td-pdf-stats">
+
+            <div className="td-pdf-stat">
+              <span>Дата начала</span>
+
+              <strong>
+                {formatDate(trip.start_date)}
+              </strong>
+            </div>
+
+            <div className="td-pdf-stat">
+              <span>Дата окончания</span>
+
+              <strong>
+                {formatDate(trip.end_date)}
+              </strong>
+            </div>
+
+            <div className="td-pdf-stat">
+              <span>Бюджет</span>
+
+              <strong>
+                {formatBudget(
+                  trip.budget,
+                  trip.currency
+                )}
+              </strong>
+            </div>
+
+            <div className="td-pdf-stat">
+              <span>Города</span>
+
+              <strong>
+                {tripCityIds.length}
+              </strong>
+            </div>
+
+          </div>
+
+        </section>
+
+        <section className="td-pdf-section">
+
+          <h2>О путешествии</h2>
+
+          <p>
+            {trip.description ||
+              'Описание пока не добавлено.'}
+          </p>
+
+        </section>
+
+        <section className="td-pdf-section">
+
           <h2>Города путешествия</h2>
 
           {tripCities.length === 0 ? (
-            <p>Города пока не добавлены.</p>
+            <p>
+              Информация о городах пока недоступна.
+            </p>
           ) : (
-            <div className="td-pdf-city-list">
+            <div className="td-pdf-cities">
 
               {tripCities.map(city => {
                 const country = countries.find(
-                  item => String(item.id) === String(city.country_id)
+                  item =>
+                    String(item.id) ===
+                    String(city.country_id)
                 )
 
-                const photo = city.photo || country?.photo
+                const photo =
+                  city.photo || country?.photo
 
                 return (
                   <article
-                    className="td-pdf-city-card"
+                    className="td-pdf-city"
                     key={city.id}
                   >
 
                     {photo?.content_url && (
-                      <img
-                        src={`${API_URL.replace(/\/$/, '')}/${photo.content_url.replace(/^\//, '')}`}
-                        alt={city.name}
-                      />
+                      <div>
+
+                        <img
+                          src={getPhotoUrl(photo)}
+                          alt={city.name}
+                        />
+
+                        <p className="td-photo-credit">
+                          Фото: {photo.author}
+
+                          {photo.credit && (
+                            <> · {photo.credit}</>
+                          )}
+
+                          {' · '}
+
+                          <a href={photo.license_url}>
+                            {photo.license_code}
+                          </a>
+
+                          {' · '}
+
+                          <a href={photo.source_url}>
+                            Источник
+                          </a>
+                        </p>
+
+                      </div>
                     )}
 
                     <div>
+
                       <h3>{city.name}</h3>
 
                       <p className="td-pdf-city-country">
-                        {country?.name || 'Страна не указана'}
+                        {country?.name ||
+                          'Страна не указана'}
                       </p>
 
                       <p>
-                        {city.description || 'Описание пока не добавлено.'}
+                        {city.description ||
+                          'Описание пока не добавлено.'}
                       </p>
+
                     </div>
 
                   </article>
@@ -682,10 +763,14 @@ function TripDetails({ token }) {
 
             </div>
           )}
+
         </section>
+
+        {/* Личные фотографии в печатной версии */}
 
         {canViewPhotos && tripPhotos.length > 0 && (
           <section className="td-pdf-section">
+
             <h2>Фотографии путешествия</h2>
 
             <div className="td-pdf-photo-grid">
@@ -696,19 +781,27 @@ function TripDetails({ token }) {
                     className="td-pdf-photo-card"
                     key={photo.id}
                   >
+
                     <img
                       src={tripPhotoUrls[photo.id]}
-                      alt={photo.caption || 'Фотография путешествия'}
+                      alt={
+                        photo.caption ||
+                        'Фотография путешествия'
+                      }
                     />
 
                     {photo.caption && (
-                      <figcaption>{photo.caption}</figcaption>
+                      <figcaption>
+                        {photo.caption}
+                      </figcaption>
                     )}
+
                   </figure>
                 ) : null
               ))}
 
             </div>
+
           </section>
         )}
 
@@ -718,15 +811,19 @@ function TripDetails({ token }) {
 
       </section>
 
+      {/* Возвращение к списку путешествий */}
+
       <Link to="/trips" className="td-back">
         <ArrowLeft size={20} />
         Все путешествия
       </Link>
 
       {/* Заголовок */}
+
       <div className="td-header">
 
         <div>
+
           <span className={`td-status ${trip.status}`}>
             {statuses[trip.status]}
           </span>
@@ -740,6 +837,7 @@ function TripDetails({ token }) {
               .map(city => city.name)
               .join(' · ') || 'Места путешествия'}
           </p>
+
         </div>
 
         <div className="td-actions">
@@ -765,6 +863,7 @@ function TripDetails({ token }) {
 
           {canEdit && (
             <button
+              type="button"
               className="td-button"
               disabled={busy}
               onClick={handleEdit}
@@ -776,6 +875,7 @@ function TripDetails({ token }) {
 
           {canDelete && (
             <button
+              type="button"
               className="td-delete"
               disabled={busy}
               onClick={handleDelete}
@@ -789,6 +889,23 @@ function TripDetails({ token }) {
 
       </div>
 
+      {/* Форма редактирования */}
+
+      {editing && canEdit && (
+        <TripForm
+          token={token}
+          initialTrip={editing.data}
+          etag={editing.etag}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null)
+            refreshDetails()
+          }}
+        />
+      )}
+
+      {/* Ошибки действий */}
+
       {actionError && (
         <div className="auth-error" role="alert">
           {actionError}
@@ -796,10 +913,13 @@ function TripDetails({ token }) {
       )}
 
       {catalogError && (
-        <p className="td-warning">{catalogError}</p>
+        <p className="td-warning">
+          {catalogError}
+        </p>
       )}
 
       {/* Главная фотография из каталога */}
+
       <section className="td-hero">
 
         <CatalogPhoto
@@ -815,14 +935,17 @@ function TripDetails({ token }) {
       </section>
 
       {/* Основная информация */}
+
       <div className="td-stats">
 
         <div className="td-stat">
+
           <div className="td-stat-icon">
             <CalendarDays size={24} />
           </div>
 
           <div>
+
             <span>Даты путешествия</span>
 
             <strong>
@@ -830,61 +953,82 @@ function TripDetails({ token }) {
               {' — '}
               {formatDate(trip.end_date)}
             </strong>
+
           </div>
+
         </div>
 
         <div className="td-stat">
+
           <div className="td-stat-icon">
             <Wallet size={24} />
           </div>
 
           <div>
+
             <span>Бюджет путешествия</span>
 
             <strong>
-              {formatBudget(trip.budget, trip.currency)}
+              {formatBudget(
+                trip.budget,
+                trip.currency
+              )}
             </strong>
+
           </div>
+
         </div>
 
         <div className="td-stat">
+
           <div className="td-stat-icon">
             <Globe size={24} />
           </div>
 
           <div>
+
             <span>Страны и города</span>
 
             <strong>
               {tripCities.length === tripCityIds.length &&
                 tripCities.every(city =>
                   countries.some(country =>
-                    String(country.id) === String(city.country_id)
+                    String(country.id) ===
+                    String(city.country_id)
                   )
                 )
                 ? tripCountries.length
                 : '—'} стран · {tripCityIds.length} городов
             </strong>
+
           </div>
+
         </div>
 
         <div className="td-stat">
+
           <div className="td-stat-icon">
             <Users size={24} />
           </div>
 
           <div>
+
             <span>Твой доступ</span>
+
             <strong>
               {roles[trip.access_role] || 'Не указан'}
             </strong>
+
           </div>
+
         </div>
 
       </div>
 
-      {/* Обратный отсчёт */}
-      {canViewPhotos && (
+      {/* Обратный отсчёт.
+          Доступен всем участникам. */}
+
+      {canViewTripFeatures && (
         <TripCountdown
           key={id}
           token={token}
@@ -895,15 +1039,21 @@ function TripDetails({ token }) {
       )}
 
       {/* Описание */}
+
       <section className="td-section">
+
         <h2>О путешествии</h2>
 
         <p className="td-description">
-          {trip.description || 'Описание пока не добавлено.'}
+          {trip.description ||
+            'Описание пока не добавлено.'}
         </p>
+
       </section>
 
-      {/* Галерея фотографий */}
+      {/* Галерея фотографий.
+          Доступна только владельцу. */}
+
       {canViewPhotos && (
         <section className="td-section td-trip-gallery">
 
@@ -924,7 +1074,8 @@ function TripDetails({ token }) {
             tripPhotos.length === 0 && (
               <p className="td-description">
                 Фотографии пока не добавлены.
-                Нажми «Редактировать», чтобы загрузить первые фотографии.
+                Нажми «Редактировать», чтобы
+                загрузить первые фотографии.
               </p>
             )}
 
@@ -971,35 +1122,45 @@ function TripDetails({ token }) {
         </section>
       )}
 
-      {/* План путешествия и список вещей */}
-      {canViewPhotos && (
+      {/* План путешествия и список вещей.
+          Владелец и редактор могут изменять.
+          Наблюдатель может просматривать. */}
+
+      {canViewTripFeatures && (
         <TripOrganizer
-          key={id}
+          key={`organizer-${id}-${trip.access_role}`}
           token={token}
           tripId={id}
           startDate={trip.start_date}
           cityIds={trip.city_ids || []}
+          canEdit={canEditTripFeatures}
         />
       )}
 
-      {/* Фактические расходы */}
-      {canViewPhotos && (
+      {/* Фактические расходы.
+          Владелец и редактор могут изменять.
+          Наблюдатель может просматривать. */}
+
+      {canViewTripFeatures && (
         <TripExpenses
-          key={id}
+          key={`expenses-${id}-${trip.access_role}`}
           token={token}
           tripId={id}
+          canEdit={canEditTripFeatures}
         />
       )}
 
       {/* Участники путешествия */}
+
       <TripMembers
-        key={`${id}-${trip.access_role}`}
+        key={`members-${id}-${trip.access_role}`}
         token={token}
         tripId={id}
         accessRole={trip.access_role}
       />
 
-      {/* Карта */}
+      {/* Карта путешествия */}
+
       <TripMap
         key={`${id}-${reload}`}
         token={token}
@@ -1007,6 +1168,7 @@ function TripDetails({ token }) {
       />
 
       {/* Города путешествия */}
+
       <section className="td-section">
 
         <h2>Города путешествия</h2>
@@ -1016,11 +1178,15 @@ function TripDetails({ token }) {
           {tripCities.map(city => {
             const country = countries.find(
               item =>
-                String(item.id) === String(city.country_id)
+                String(item.id) ===
+                String(city.country_id)
             )
 
             return (
-              <article className="td-city" key={city.id}>
+              <article
+                className="td-city"
+                key={city.id}
+              >
 
                 <CatalogPhoto
                   key={
@@ -1042,7 +1208,9 @@ function TripDetails({ token }) {
 
                   <p>
                     <MapPin size={16} />
-                    {country?.name || 'Страна не указана'}
+
+                    {country?.name ||
+                      'Страна не указана'}
                   </p>
 
                   <p className="td-city-description">
@@ -1059,7 +1227,9 @@ function TripDetails({ token }) {
         </div>
 
         {tripCities.length === 0 && (
-          <p>Информация о городах пока недоступна.</p>
+          <p>
+            Информация о городах пока недоступна.
+          </p>
         )}
 
       </section>
