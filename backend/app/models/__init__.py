@@ -37,11 +37,11 @@ class User(Base):
     __table_args__ = (
         UniqueConstraint("email", name="uq_users_email"),
         CheckConstraint(
-            "email COLLATE Latin1_General_100_BIN2 = LOWER(email) COLLATE Latin1_General_100_BIN2",
+            "CONVERT(varbinary(508), email) = CONVERT(varbinary(508), LOWER(email))",
             name="ck_users_email_normalized",
         ),
         CheckConstraint(
-            "role IN ('user', 'admin') AND DATALENGTH(role) IN (4, 5)",
+            "CONVERT(varbinary(10), role) IN (0x75736572, 0x61646D696E)",
             name="ck_users_role",
         ),
     )
@@ -50,7 +50,7 @@ class User(Base):
     email: Mapped[str] = mapped_column(NVARCHAR(254))
     password_hash: Mapped[str] = mapped_column(String(255))
     display_name: Mapped[str] = mapped_column(NVARCHAR(80))
-    role: Mapped[str] = mapped_column(String(10, collation=BINARY_COLLATION), server_default=text("'user'"))
+    role: Mapped[str] = mapped_column(String(10), server_default=text("'user'"))
     created_at: Mapped[datetime] = mapped_column(DATETIME2(precision=3), server_default=text("SYSUTCDATETIME()"))
 
     trips: Mapped[list[Trip]] = relationship(
@@ -284,6 +284,7 @@ class Review(Base):
 class Trip(Base):
     __tablename__ = "trips"
     __table_args__ = (
+        CheckConstraint("LEN(LTRIM(title)) > 0", name="ck_trips_title_nonblank"),
         Index("ix_trips_user_id_status", "user_id", "status"),
         CheckConstraint(
             "status IN ('wishlist', 'planned', 'visited') AND DATALENGTH(status) = 7 + CASE WHEN status = 'wishlist' THEN 1 ELSE 0 END",
@@ -439,6 +440,7 @@ class TripPhoto(Base):
 class TripPlanItem(Base):
     __tablename__ = "trip_plan_items"
     __table_args__ = (
+        CheckConstraint("LEN(LTRIM(title)) > 0", name="ck_trip_plan_items_title_nonblank"),
         Index("ix_trip_plan_items_trip_id_day_date", "trip_id", "day_date"),
         Index("ix_trip_plan_items_attraction_id", "attraction_id"),
     )
@@ -466,6 +468,7 @@ class TripPlanItem(Base):
 class PackingItem(Base):
     __tablename__ = "packing_items"
     __table_args__ = (
+        CheckConstraint("LEN(LTRIM(name)) > 0", name="ck_packing_items_name_nonblank"),
         Index("ix_packing_items_trip_id", "trip_id"),
     )
 

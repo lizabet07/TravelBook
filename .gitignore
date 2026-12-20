@@ -1,6 +1,11 @@
 .venv/
 .travelbook-photos/
 .travelbook-catalog-cache/
+.travelbook-backups/
+.travelbook-recovery/
+*.bak
+*.mdf
+*.ldf
 venv/
 .env
 .env.*
