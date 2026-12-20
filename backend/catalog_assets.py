@@ -20,12 +20,17 @@ ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "database" / "catalog"
 CACHE = ROOT / ".travelbook-catalog-cache"
 USER_AGENT = "TravelBook/0.1 (catalog import, https://github.com/lizabet07/TravelBook)"
+CATALOG_IMAGE_WIDTH = 1280
 ASSET_INDEX = TypeAdapter(dict[str, AssetInfo])
 
 
 class WikimediaRedirects(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return super().redirect_request(req, fp, code, msg, headers, trusted_thumbnail(newurl))
+
+
+class ThumbnailTooLarge(ValueError):
+    pass
 
 
 def all_photos(snapshot: CatalogSnapshot) -> dict[str, PhotoSource]:
@@ -38,8 +43,10 @@ def all_photos(snapshot: CatalogSnapshot) -> dict[str, PhotoSource]:
 
 
 def identify(data: bytes) -> AssetInfo:
-    if not 0 < len(data) <= MAX_THUMBNAIL_BYTES:
-        raise ValueError("Thumbnail exceeds the catalog size limit or is empty")
+    if len(data) > MAX_THUMBNAIL_BYTES:
+        raise ThumbnailTooLarge("Thumbnail exceeds the catalog size limit")
+    if not data:
+        raise ValueError("Thumbnail is empty")
     return AssetInfo(sha256=sha256(data).hexdigest(), media_type=MEDIA_TYPES[image_extension(data)])
 
 
@@ -55,7 +62,7 @@ def download_photo(source: PhotoSource) -> bytes:
                 raise
             delay = error.headers.get("Retry-After", "")
             time.sleep(int(delay) if delay.isdigit() else 2**attempt)
-        except (URLError, TimeoutError):
+        except (URLError, TimeoutError, ConnectionError):
             if attempt == 2:
                 raise
             time.sleep(2**attempt)
@@ -64,7 +71,8 @@ def download_photo(source: PhotoSource) -> bytes:
 
 def cached_photo(source: PhotoSource, expected: AssetInfo | None = None) -> tuple[AssetInfo, bytes]:
     CACHE.mkdir(parents=True, exist_ok=True)
-    path = CACHE / f"{source.asset_key}.bin"
+    variant = sha256(source.image_url.encode()).hexdigest()[:16]
+    path = CACHE / f"{source.asset_key}-{variant}.bin"
     if path.is_file():
         with path.open("rb") as file:
             data = file.read(MAX_THUMBNAIL_BYTES + 1)

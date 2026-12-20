@@ -7,10 +7,12 @@ from pydantic import ValidationError
 from sqlalchemy import insert, select, update
 from sqlalchemy.orm import Session
 
+import catalog_assets
 from app.models import Attraction, CatalogPhoto, City, Country
 from app.schemas.catalog import CatalogSnapshot, PhotoSource
 from catalog_assets import ASSET_INDEX, CATALOG, all_photos, identify
 from import_catalog import CatalogImporter
+from upgrade_catalog_images import derivative
 
 
 def test_snapshot_is_complete_and_assets_are_pinned():
@@ -67,6 +69,30 @@ def fixture_image():
     return file.getvalue()
 
 
+def test_commons_derivative_preserves_attribution_and_has_its_own_cache(tmp_path, monkeypatch):
+    source = photo_source()
+    large = source.image_url.replace("/1/11/", "/thumb/1/11/") + "/1280px-fixture.png"
+    candidate = derivative(source, [{"sha1": source.original_sha1, "thumburl": large}])
+    assert candidate.model_dump(exclude={"image_url"}) == source.model_dump(exclude={"image_url"})
+    with pytest.raises(ValueError, match="Original revision changed"):
+        derivative(source, [{"sha1": "1" * 40, "thumburl": large}])
+
+    def download(photo):
+        output = BytesIO()
+        width = 1280 if photo.image_url == large else 330
+        with Image.new("RGB", (width, 73)) as image:
+            image.save(output, format="PNG")
+        return output.getvalue()
+
+    monkeypatch.setattr(catalog_assets, "CACHE", tmp_path)
+    monkeypatch.setattr(catalog_assets, "download_photo", download)
+    old, _ = catalog_assets.cached_photo(source)
+    new, data = catalog_assets.cached_photo(candidate)
+    assert old != new
+    with Image.open(BytesIO(data)) as decoded:
+        assert decoded.width == 1280
+
+
 def test_idempotent_catalog_import_preserves_manual_fields_and_exposes_images(sql_client, geography):
     client, conn = sql_client
     country = conn.execute(select(Country.code, Country.name).where(
@@ -102,6 +128,7 @@ def test_idempotent_catalog_import_preserves_manual_fields_and_exposes_images(sq
     assert saved["photo"]["author"] == "Test photographer"
     assert saved["photo"]["license_url"] == "https://creativecommons.org/licenses/by/4.0/"
     assert saved["photo"]["credit"] == "Test credit"
+    assert saved["photo"]["content_url"].endswith(f"?v={index[asset_key].sha256[:16]}")
     image = client.get(saved["photo"]["content_url"])
     assert image.status_code == 200 and image.content == data
     assert image.headers["content-type"] == "image/png"
