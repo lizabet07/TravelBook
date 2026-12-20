@@ -1,0 +1,416 @@
+
+/* Основная карточка */
+
+.calendar-panel {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 28px;
+  background: #ffffff;
+  border: 1px solid #e8ede4;
+  border-radius: 22px;
+  box-shadow: 0 5px 22px rgba(65, 88, 57, 0.045);
+  color: #344b35;
+}
+
+/* Заголовок */
+
+.calendar-header {
+  margin-bottom: 26px;
+}
+
+.calendar-header h2 {
+  margin: 0 0 8px;
+  color: #344b35;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.calendar-header p {
+  margin: 0;
+  color: #899486;
+  font-size: 14px;
+}
+
+/* Переключение месяцев */
+
+.calendar-navigation {
+  display: grid;
+  grid-template-columns: 42px 1fr 42px;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.calendar-navigation strong {
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+  color: #344b35;
+  text-transform: capitalize;
+}
+
+.calendar-nav-button {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 12px;
+  background: #f0f4ec;
+  color: #66855d;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.calendar-nav-button:hover {
+  background: #e2ebdc;
+  transform: translateY(-2px);
+}
+
+/* Сетка */
+
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 15px;
+  align-items: stretch;
+}
+
+.calendar-days .weekday {
+  text-align: center;
+  padding: 10px 2px;
+  color: #899486;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Пустые ячейки */
+
+.calendar-date-empty {
+  min-height: 115px;
+  border-radius: 14px;
+  background: transparent;
+}
+
+/* Карточки дней */
+
+.calendar-days button.calendar-date-button {
+  box-sizing: border-box;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 115px;
+  height: auto;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 12px;
+  border: 1px solid #e9eee6;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #344b35;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  appearance: none;
+  transition: all 0.2s ease;
+}
+
+.calendar-days button.calendar-date-button:hover {
+  border-color: #a9bea0;
+  background: #f7f9f5;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 13px rgba(65, 88, 57, 0.07);
+}
+
+/* Число */
+
+.calendar-day-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 27px;
+  height: 27px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  color: #344b35;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Сегодня */
+
+.calendar-days button.calendar-date-button.today {
+  border: 1.5px solid #66855d;
+  background: #f5f8f2;
+}
+
+.calendar-days button.calendar-date-button.today .calendar-day-number {
+  background: #66855d;
+  color: #ffffff;
+}
+
+/* Выбранный день */
+
+.calendar-days button.calendar-date-button.calendar-selected {
+  border: 2px solid #66855d;
+  background: #edf3e9;
+}
+
+.calendar-days button.calendar-date-button.calendar-selected .calendar-day-number {
+  background: #66855d;
+  color: #ffffff;
+}
+
+/* Дни с поездками */
+
+.calendar-days button.calendar-date-button.calendar-planned {
+  border-color: #dce8d5;
+}
+
+.calendar-days button.calendar-date-button.calendar-visited {
+  border-color: #dce6ef;
+}
+
+/* Названия путешествий */
+
+.calendar-date-trips {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+}
+
+.calendar-date-trip {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  line-height: 1.35;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calendar-date-trip.planned {
+  background: #e8f0e2;
+  color: #526f49;
+}
+
+.calendar-date-trip.visited {
+  background: #e8eff6;
+  color: #426c91;
+}
+
+.calendar-date-more {
+  padding-left: 5px;
+  color: #899486;
+  font-size: 10px;
+}
+
+/* Легенда */
+
+.calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #edf0ea;
+}
+
+.calendar-legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #899486;
+  font-size: 13px;
+}
+
+.legend-planned,
+.legend-visited {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 4px;
+}
+
+.legend-planned {
+  background: #66855d;
+}
+
+.legend-visited {
+  background: #5686b5;
+}
+
+/* Список путешествий */
+
+.calendar-trip-list {
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid #edf0ea;
+}
+
+.calendar-trip-list h3 {
+  margin: 0 0 17px;
+  color: #344b35;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.calendar-trip-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 15px;
+  margin-bottom: 10px;
+  border: 1px solid #e9eee6;
+  border-radius: 13px;
+  background: #ffffff;
+  color: #66855d;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.calendar-trip-item:hover {
+  background: #f5f8f2;
+  border-color: #cbdac3;
+  transform: translateX(3px);
+}
+
+.calendar-trip-item div {
+  flex: 1;
+  min-width: 0;
+}
+
+.calendar-trip-item strong {
+  display: block;
+  color: #344b35;
+  font-size: 14px;
+}
+
+.calendar-trip-item p {
+  margin: 5px 0 0;
+  color: #899486;
+  font-size: 12px;
+}
+
+.calendar-trip-arrow {
+  flex-shrink: 0;
+  color: #899486;
+}
+
+.calendar-no-trips {
+  padding: 18px;
+  text-align: center;
+  color: #899486;
+  background: #f7f9f5;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.calendar-reset {
+  margin-top: 10px;
+  padding: 10px 15px;
+  border: none;
+  border-radius: 9px;
+  background: #eaf0e5;
+  color: #526f49;
+  font-family: inherit;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.calendar-reset:hover {
+  background: #dce8d5;
+}
+
+/* Адаптация */
+
+@media (max-width: 900px) {
+  .calendar-panel {
+    padding: 20px;
+  }
+
+  .calendar-days {
+    gap: 6px;
+  }
+
+  .calendar-days button.calendar-date-button {
+    min-height: 95px;
+    padding: 8px 6px;
+  }
+
+  .calendar-date-empty {
+    min-height: 95px;
+  }
+}
+
+@media (max-width: 600px) {
+  .calendar-panel {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .calendar-header h2 {
+    font-size: 19px;
+  }
+
+  .calendar-days {
+    gap: 4px;
+  }
+
+  .calendar-days .weekday {
+    font-size: 11px;
+    padding: 7px 0;
+  }
+
+  .calendar-days button.calendar-date-button {
+    min-height: 78px;
+    padding: 6px 3px;
+    gap: 7px;
+    border-radius: 9px;
+  }
+
+  .calendar-date-empty {
+    min-height: 78px;
+  }
+
+  .calendar-day-number {
+    width: 23px;
+    height: 23px;
+    font-size: 12px;
+  }
+
+  .calendar-date-trip {
+    padding: 3px;
+    font-size: 8px;
+  }
+
+  .calendar-date-more {
+    font-size: 8px;
+  }
+
+  .calendar-navigation strong {
+    font-size: 14px;
+  }
+
+  .calendar-nav-button {
+    width: 36px;
+    height: 36px;
+  }
+}

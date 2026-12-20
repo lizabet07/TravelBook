@@ -1,0 +1,345 @@
+
+/* Новый дизайн только для отдельной страницы */
+
+.calendar-panel--page {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 28px;
+  background: #ffffff;
+  border: 1px solid #e5eae1;
+  border-radius: 20px;
+  color: #344b35;
+}
+
+.calendar-panel--page h2 {
+  margin: 0 0 24px;
+  color: #344b35;
+  font-size: 23px;
+}
+
+/* Шапка */
+
+.calendar-panel--page .calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.calendar-panel--page .calendar-header strong {
+  font-size: 17px;
+  color: #344b35;
+  text-transform: capitalize;
+}
+
+.calendar-panel--page .calendar-header button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  padding: 0;
+  border: none;
+  border-radius: 11px;
+  background: #f0f4ec;
+  color: #66855d;
+  cursor: pointer;
+}
+
+.calendar-panel--page .calendar-header button:hover {
+  background: #e3ecdc;
+}
+
+/* Сетка */
+
+.calendar-panel--page .calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 9px;
+  align-items: stretch;
+  margin-top: 15px;
+}
+
+.calendar-panel--page .calendar-days .weekday {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  padding: 12px 2px;
+  color: #788574;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Пустые ячейки */
+
+.calendar-panel--page .calendar-page-empty {
+  min-width: 0;
+  min-height: 115px;
+  border-radius: 13px;
+  background: #f8f9f6;
+}
+
+/* Ячейки дней */
+
+.calendar-panel--page .calendar-page-day {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 10px;
+
+  width: 100%;
+  min-width: 0;
+  height: 115px;
+  min-height: 115px;
+  max-width: none;
+
+  padding: 12px 10px;
+  margin: 0;
+
+  border: 1px solid #e5eae1;
+  border-radius: 13px;
+
+  background: #ffffff;
+  color: #344b35;
+
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: normal;
+  text-align: left;
+
+  box-shadow: none;
+  transform: none;
+
+  overflow: hidden;
+  cursor: pointer;
+
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.calendar-panel--page .calendar-page-day:hover {
+  background: #f4f7f1;
+  border-color: #a9bea0;
+}
+
+/* Число */
+
+.calendar-panel--page .calendar-page-number {
+  display: block;
+  flex-shrink: 0;
+  color: #344b35;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Сегодня */
+
+.calendar-panel--page .calendar-page-day.today {
+  border: 2px solid #66855d;
+}
+
+/* Выбранный день */
+
+.calendar-panel--page .calendar-page-day.calendar-selected {
+  background: #edf3e9;
+  border: 2px solid #66855d;
+}
+
+/* Дни с путешествиями */
+
+.calendar-panel--page .calendar-page-day.has-planned {
+  background: #f8faf6;
+}
+
+.calendar-panel--page .calendar-page-day.has-visited {
+  background: #f5f8fb;
+}
+
+/* Названия путешествий */
+
+.calendar-panel--page .calendar-page-trips {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.calendar-panel--page .calendar-page-trip {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  line-height: 1.3;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calendar-panel--page .calendar-page-trip.planned {
+  background: #e5eee0;
+  color: #526f49;
+}
+
+.calendar-panel--page .calendar-page-trip.visited {
+  background: #e1ebf4;
+  color: #426c91;
+}
+
+.calendar-panel--page .calendar-page-more {
+  color: #788574;
+  font-size: 10px;
+  padding-left: 5px;
+}
+
+/* Легенда */
+
+.calendar-panel--page .calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-top: 24px;
+}
+
+.calendar-panel--page .calendar-legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #788574;
+  font-size: 13px;
+}
+
+.calendar-panel--page .legend-planned,
+.calendar-panel--page .legend-visited {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.calendar-panel--page .legend-planned {
+  background: #66855d;
+}
+
+.calendar-panel--page .legend-visited {
+  background: #5686b5;
+}
+
+/* Список путешествий */
+
+.calendar-panel--page .calendar-trip-list {
+  margin-top: 28px;
+}
+
+.calendar-panel--page .calendar-trip-list h3 {
+  margin-bottom: 16px;
+  color: #344b35;
+  font-size: 18px;
+}
+
+.calendar-panel--page .calendar-trip-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  margin-bottom: 10px;
+  border: 1px solid #e5eae1;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #66855d;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+.calendar-panel--page .calendar-trip-item:hover {
+  background: #f3f6ef;
+}
+
+.calendar-panel--page .calendar-trip-item div {
+  min-width: 0;
+}
+
+.calendar-panel--page .calendar-trip-item strong {
+  display: block;
+  color: #344b35;
+}
+
+.calendar-panel--page .calendar-trip-item p {
+  margin: 5px 0 0;
+  color: #788574;
+  font-size: 12px;
+}
+
+.calendar-panel--page .calendar-no-trips {
+  color: #788574;
+  font-size: 14px;
+}
+
+.calendar-panel--page .calendar-reset {
+  margin-top: 10px;
+  padding: 10px 15px;
+  border: none;
+  border-radius: 9px;
+  background: #eaf0e5;
+  color: #526f49;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Телефоны */
+
+@media (max-width: 700px) {
+  .calendar-panel--page {
+    padding: 15px 10px;
+    border-radius: 14px;
+  }
+
+  .calendar-panel--page .calendar-days {
+    gap: 4px;
+  }
+
+  .calendar-panel--page .calendar-days .weekday {
+    font-size: 11px;
+    padding: 8px 1px;
+  }
+
+  .calendar-panel--page .calendar-page-day {
+    height: 85px;
+    min-height: 85px;
+    padding: 7px 4px;
+    gap: 7px;
+    border-radius: 9px;
+  }
+
+  .calendar-panel--page .calendar-page-empty {
+    min-height: 85px;
+  }
+
+  .calendar-panel--page .calendar-page-number {
+    font-size: 12px;
+  }
+
+  .calendar-panel--page .calendar-page-trip {
+    font-size: 8px;
+    padding: 3px;
+  }
+
+  .calendar-panel--page .calendar-page-more {
+    font-size: 8px;
+  }
+}

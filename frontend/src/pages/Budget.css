@@ -1,0 +1,389 @@
+
+.budget-page {
+  width: 100%;
+  color: #344c36;
+}
+
+.budget-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 32px;
+  margin-bottom: 25px;
+  background: #e4ebdd;
+  color: #66855d;
+  border-radius: 22px;
+}
+
+.budget-banner span {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.budget-banner h2 {
+  color: #344c36;
+  font-size: 27px;
+  margin: 12px 0;
+}
+
+.budget-banner p {
+  margin: 0;
+  color: #768672;
+  font-size: 14px;
+}
+
+.budget-banner > svg {
+  flex-shrink: 0;
+}
+
+.budget-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.budget-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 24px;
+  background: white;
+  border: 1px solid #e4e9e1;
+  border-radius: 18px;
+}
+
+.budget-stat svg {
+  color: #66855d;
+}
+
+.budget-stat span {
+  color: #899486;
+  font-size: 13px;
+}
+
+.budget-stat strong {
+  color: #344c36;
+  font-size: 30px;
+}
+
+.budget-section {
+  background: white;
+  padding: 26px;
+  border: 1px solid #e4e9e1;
+  border-radius: 22px;
+  margin-bottom: 24px;
+}
+
+.budget-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 23px;
+}
+
+.budget-section-heading h2 {
+  font-size: 22px;
+  margin: 0;
+}
+
+.budget-section-heading select {
+  padding: 11px 15px;
+  border: 1px solid #dfe6dc;
+  border-radius: 10px;
+  color: #344c36;
+  background: white;
+  font: inherit;
+  font-size: 13px;
+}
+
+.budget-primary,
+.budget-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: none;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.budget-primary {
+  background: #66855d;
+  color: white;
+}
+
+.budget-primary:hover {
+  background: #526f49;
+}
+
+.budget-secondary {
+  background: #f5f7f2;
+  color: #66855d;
+  border: 1px solid #e4e9e1;
+}
+
+.budget-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.budget-currency-list,
+.budget-trips-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.budget-currency-card {
+  background: #f5f7f2;
+  border: 1px solid #e4e9e1;
+  padding: 22px;
+  border-radius: 16px;
+}
+
+.budget-currency-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 21px;
+}
+
+.budget-currency-heading h3 {
+  color: #66855d;
+  font-size: 20px;
+  margin: 0;
+}
+
+.budget-currency-heading span {
+  font-size: 13px;
+  color: #899486;
+}
+
+.budget-money-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.budget-money-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.budget-money-grid span {
+  font-size: 12px;
+  color: #899486;
+}
+
+.budget-money-grid strong {
+  font-size: 21px;
+  color: #344c36;
+  overflow-wrap: anywhere;
+}
+
+.budget-money-grid .budget-negative,
+.budget-negative {
+  color: #c76d6d;
+}
+
+.budget-note {
+  display: block;
+  font-size: 12px;
+  color: #899486;
+  margin-top: 16px;
+  line-height: 1.6;
+}
+
+.budget-notice {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  color: #768672;
+  background: #f5f7f2;
+  padding: 15px 18px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+
+.budget-notice svg {
+  flex-shrink: 0;
+  color: #66855d;
+}
+
+.budget-notice p {
+  font-size: 13px;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.budget-trip-card {
+  padding: 22px;
+  border: 1px solid #e4e9e1;
+  border-radius: 16px;
+}
+
+.budget-trip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.budget-trip-header h3 {
+  font-size: 19px;
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.budget-status {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.budget-status.planned {
+  background: #f7eddb;
+  color: #b48b45;
+}
+
+.budget-status.visited {
+  background: #e4ebdd;
+  color: #66855d;
+}
+
+.budget-status.wishlist {
+  background: #e7f0f7;
+  color: #638eae;
+}
+
+.budget-trip-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #66855d;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.budget-trip-link:hover {
+  text-decoration: underline;
+}
+
+.budget-progress {
+  margin-top: 20px;
+}
+
+.budget-progress-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: #768672;
+}
+
+.budget-progress-track {
+  height: 9px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #e4ebdd;
+}
+
+.budget-progress-fill {
+  height: 100%;
+  border-radius: 20px;
+  background: #8ca681;
+  transition: width 0.3s;
+}
+
+.budget-progress-fill.over-budget {
+  background: #c76d6d;
+}
+
+.budget-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 13px;
+  min-height: 320px;
+  background: white;
+  border: 1px solid #e4e9e1;
+  border-radius: 22px;
+  padding: 25px;
+  color: #66855d;
+}
+
+.budget-empty h2 {
+  margin: 0;
+  color: #344c36;
+}
+
+.budget-empty p {
+  color: #899486;
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+
+.app-layout.reduce-motion .budget-progress-fill {
+  transition: none;
+}
+
+@media (max-width: 850px) {
+  .budget-stats {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .budget-money-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .budget-banner {
+    padding: 22px;
+  }
+
+  .budget-banner h2 {
+    font-size: 21px;
+  }
+
+  .budget-banner > svg {
+    display: none;
+  }
+
+  .budget-section,
+  .budget-stat,
+  .budget-trip-card,
+  .budget-currency-card {
+    padding: 17px;
+  }
+
+  .budget-trip-header {
+    flex-wrap: wrap;
+  }
+
+  .budget-money-grid strong {
+    font-size: 19px;
+  }
+}

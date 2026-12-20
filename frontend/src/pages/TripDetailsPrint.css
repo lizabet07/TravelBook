@@ -1,0 +1,283 @@
+/* На обычной странице документ не отображается */
+
+.td-pdf-document {
+  display: none;
+}
+
+/* Оформление документа при сохранении в PDF */
+
+@media print {
+
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #26352b !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .td-pdf-document,
+  .td-pdf-document * {
+    visibility: visible !important;
+  }
+
+  .app-layout {
+    display: block !important;
+    position: static !important;
+    min-height: 0 !important;
+  }
+
+  .main-content {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .trip-details-page {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .td-pdf-document {
+    display: block !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+
+    background: #ffffff !important;
+    color: #344b35 !important;
+
+    font-family: Arial, sans-serif !important;
+    font-size: 12px !important;
+    line-height: 1.55 !important;
+
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .td-pdf-document h1 {
+    margin: 5px 0 12px;
+    color: #344b35;
+    font-size: 27px;
+  }
+
+  .td-pdf-document h2 {
+    margin: 0 0 12px;
+    color: #526f49;
+    font-size: 18px;
+    break-after: avoid;
+  }
+
+  .td-pdf-document h3 {
+    margin: 0 0 5px;
+    font-size: 14px;
+    color: #344b35;
+  }
+
+  .td-pdf-document p {
+    margin: 5px 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* Заголовок */
+
+  .td-pdf-header {
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+    border-bottom: 2px solid #66855d;
+  }
+
+  .td-pdf-brand {
+    color: #899486;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .td-pdf-status {
+    display: inline-block;
+    padding: 5px 11px;
+    border-radius: 6px;
+    background: #eaf0e5;
+    color: #526f49;
+    font-weight: 600;
+  }
+
+  /* Информация о путешествии */
+
+  .td-pdf-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin: 18px 0;
+  }
+
+  .td-pdf-info-card {
+    padding: 12px;
+    border: 1px solid #e5eae1;
+    border-radius: 9px;
+    break-inside: avoid;
+  }
+
+  .td-pdf-info-card span {
+    display: block;
+    margin-bottom: 5px;
+    color: #899486;
+    font-size: 11px;
+  }
+
+  .td-pdf-info-card strong {
+    color: #344b35;
+    font-size: 13px;
+  }
+
+  /* Разделы */
+
+  .td-pdf-section {
+    margin-top: 23px;
+  }
+
+  .td-pdf-section > p {
+    color: #526052;
+  }
+
+  /* Главная фотография */
+
+  .td-pdf-main-photo {
+    display: block;
+    width: 100%;
+    max-height: 240px;
+    object-fit: cover;
+    border-radius: 10px;
+  }
+
+  .td-pdf-credit {
+    display: block;
+    margin-top: 6px;
+    color: #899486;
+    font-size: 9px;
+  }
+
+  /* Города */
+
+  .td-pdf-city-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .td-pdf-city-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px;
+    border: 1px solid #e5eae1;
+    border-radius: 9px;
+    break-inside: avoid;
+  }
+
+  .td-pdf-city-card img {
+    width: 105px;
+    height: 85px;
+    flex-shrink: 0;
+    object-fit: cover;
+    border-radius: 7px;
+  }
+
+  .td-pdf-city-card > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .td-pdf-city-country {
+    color: #66855d;
+    font-weight: 600;
+  }
+
+  /* Личная фотогалерея */
+
+  .td-pdf-photo-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .td-pdf-photo-card {
+    margin: 0;
+    break-inside: avoid;
+  }
+
+  .td-pdf-photo-card img {
+    display: block;
+    width: 100%;
+    max-height: 190px;
+    object-fit: cover;
+    border-radius: 9px;
+  }
+
+  .td-pdf-photo-card figcaption {
+    margin-top: 5px;
+    color: #788574;
+    font-size: 10px;
+  }
+
+  /* Нижняя часть */
+
+  .td-pdf-footer {
+    margin-top: 30px;
+    padding-top: 12px;
+    border-top: 1px solid #e5eae1;
+    color: #899486;
+    font-size: 10px;
+    text-align: center;
+  }
+
+  img {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+@media print {
+  .app-layout > :not(.main-content) {
+    display: none !important;
+  }
+
+  .trip-details-page > :not(.td-pdf-document) {
+    display: none !important;
+  }
+
+  html,
+  body,
+  #root,
+  .app-layout,
+  .main-content,
+  .trip-details-page {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  .td-pdf-document {
+    position: static !important;
+  }
+}

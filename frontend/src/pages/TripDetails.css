@@ -1,0 +1,408 @@
+
+.trip-details-page {
+  width: 100%;
+  min-width: 0;
+  padding-bottom: 40px;
+}
+
+/* Возвращение к путешествиям */
+
+.td-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 25px;
+  color: #66855d;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.td-back:hover {
+  color: #344b35;
+}
+
+/* Заголовок страницы */
+
+.td-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.td-header h1 {
+  font-size: 36px;
+  color: #283b2b;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+
+.td-header p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #788574;
+  margin: 0;
+}
+
+.td-status {
+  display: inline-block;
+  padding: 9px 15px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.td-status.planned {
+  background: #e2eadb;
+  color: #526f49;
+}
+
+.td-status.visited {
+  background: #dce7f3;
+  color: #456685;
+}
+
+.td-status.wishlist {
+  background: #f5e5e8;
+  color: #a36a78;
+}
+
+/* Кнопки управления */
+
+.td-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.td-button,
+.td-delete {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 20px;
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.td-button {
+  color: #ffffff;
+  background: #66855d;
+  border: 1px solid #66855d;
+}
+
+.td-button:hover {
+  background: #526f49;
+}
+
+.td-delete {
+  color: #a65353;
+  background: #fcf3f3;
+  border: 1px solid #ead5d5;
+}
+
+.td-delete:hover {
+  background: #f7e5e5;
+}
+
+.td-actions button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* Главная фотография */
+
+.td-hero {
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e5ebe1;
+  border-radius: 22px;
+  margin-bottom: 25px;
+}
+
+.td-photo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  height: 380px;
+  color: #ffffff;
+  background: linear-gradient(
+    135deg,
+    #b8cbb0,
+    #789570
+  );
+}
+
+.td-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.td-photo-credit {
+  padding: 10px 18px;
+  background: #f5f8f2;
+  color: #788574;
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.td-photo-credit a {
+  color: #526f49;
+  text-decoration: underline;
+}
+
+/* Основная информация */
+
+.td-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.td-stat {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid #e5ebe1;
+  border-radius: 17px;
+}
+
+.td-stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: #eaf0e5;
+  color: #66855d;
+}
+
+.td-stat span {
+  display: block;
+  font-size: 13px;
+  color: #788574;
+  margin-bottom: 8px;
+}
+
+.td-stat strong {
+  font-size: 16px;
+  color: #344b35;
+}
+
+/* Разделы страницы */
+
+.td-section {
+  padding: 28px;
+  margin-bottom: 25px;
+  border: 1px solid #e5ebe1;
+  background: #ffffff;
+  border-radius: 20px;
+}
+
+.td-section h2 {
+  font-size: 24px;
+  color: #344b35;
+  margin: 0 0 22px;
+}
+
+.td-description {
+  color: #788574;
+  font-size: 15px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+/* Карточки городов */
+
+.td-cities {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.td-city {
+  min-width: 0;
+  border: 1px solid #e5ebe1;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.td-city .td-photo {
+  height: 200px;
+}
+
+.td-city-content {
+  padding: 20px;
+}
+
+.td-city-content h3 {
+  color: #344b35;
+  font-size: 22px;
+  margin: 0 0 10px;
+}
+
+.td-city-content p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #66855d;
+  font-size: 13px;
+}
+
+.td-city-content .td-city-description {
+  display: block;
+  color: #788574;
+  line-height: 1.7;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* Загрузка и ошибки */
+
+.td-empty {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 18px;
+  padding: 50px 25px;
+  background: #ffffff;
+  border: 1px solid #e5ebe1;
+  border-radius: 20px;
+  color: #66855d;
+  text-align: center;
+}
+
+.td-warning {
+  padding: 15px;
+  border-radius: 10px;
+  background: #fff3e5;
+  color: #946b38;
+}
+
+/* Адаптация */
+
+@media (max-width: 1100px) {
+  .td-cities {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .td-stats,
+  .td-cities {
+    grid-template-columns: 1fr;
+  }
+
+  .td-header h1 {
+    font-size: 28px;
+  }
+
+  .td-photo {
+    height: 240px;
+  }
+
+  .td-section {
+    padding: 20px;
+  }
+
+  .td-actions {
+    width: 100%;
+  }
+
+  .td-actions button {
+    flex: 1;
+  }
+}
+
+/* Личная галерея фотографий путешествия */
+
+.td-trip-gallery {
+  margin-top: 30px;
+}
+
+.td-trip-photos-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 22px;
+}
+
+.td-trip-photo-card {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e5e9e1;
+}
+
+.td-trip-photo-image {
+  width: 100%;
+  height: 230px;
+  overflow: hidden;
+  background: #f0f3ed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.td-trip-photo-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.td-trip-photo-placeholder {
+  padding: 20px;
+  color: #788574;
+  font-size: 13px;
+  text-align: center;
+}
+
+.td-trip-photo-caption {
+  margin: 0;
+  padding: 14px 16px;
+  color: #526f49;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .td-trip-photos-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .td-trip-photos-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .td-trip-photo-image {
+    height: 220px;
+  }
+}
