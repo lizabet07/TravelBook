@@ -20,6 +20,8 @@ from zipfile import ZipFile
 
 from iso3166 import countries_by_alpha2
 
+from catalog_assets import CATALOG_IMAGE_WIDTH
+
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "database" / "catalog"
@@ -55,7 +57,7 @@ def fetch(url, params=None):
                 raise
             delay = error.headers.get("Retry-After", "")
             time.sleep(int(delay) if delay.isdigit() else 2**attempt)
-        except (URLError, TimeoutError):
+        except (URLError, TimeoutError, ConnectionError):
             if attempt == 3:
                 raise
             time.sleep(2**attempt)
@@ -222,7 +224,7 @@ def commons_photos(filenames):
         response = api(
             COMMONS, action="query", titles="|".join("File:" + name for name in names),
             redirects=1, prop="imageinfo", iiprop="url|mime|extmetadata|sha1|timestamp",
-            iilimit=1, iiurlwidth=330, formatversion=2,
+            iilimit=1, iiurlwidth=CATALOG_IMAGE_WIDTH, formatversion=2,
             iiextmetadatafilter="Artist|Attribution|LicenseShortName|LicenseUrl|UsageTerms|Restrictions|Copyrighted",
         )["query"]
         replacements = {item["from"]: item["to"] for prop in ("normalized", "redirects")

@@ -23,7 +23,7 @@ def photo_response(photo: CatalogPhoto | None) -> CatalogPhotoResponse | None:
         id=str(photo.id), title=photo.title, author=photo.author, credit=photo.credit,
         license_code=photo.license_code, license_url=photo.license_url, source_url=photo.source_url,
         verified_at=photo.verified_at, depiction=photo.depiction,
-        content_url=f"/api/v1/catalog/photos/{photo.id}/content",
+        content_url=f"/api/v1/catalog/photos/{photo.id}/content?v={photo.image_sha256[:16]}",
     )
 
 
