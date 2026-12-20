@@ -1030,6 +1030,7 @@ function TripDetails({ token }) {
 
       {canViewTripFeatures && (
         <TripCountdown
+          key={`${trip.id}:${trip.status}:${trip.start_date}`}
           key={id}
           token={token}
           tripId={id}

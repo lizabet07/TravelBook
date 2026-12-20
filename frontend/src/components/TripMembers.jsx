@@ -109,37 +109,6 @@ function TripMembers({ token, tripId, accessRole }) {
             }
         }
 
-        // Выход из совместного путешествия
-
-        async function handleLeaveTrip() {
-            if (busy || isOwner) return
-
-            const confirmed = window.confirm(
-                'Ты действительно хочешь покинуть это путешествие?'
-            )
-
-            if (!confirmed) return
-
-            setBusy(true)
-            setError('')
-
-            try {
-                await leaveTrip(token, tripId)
-
-                navigate('/trips', {
-                    replace: true
-                })
-
-            } catch (err) {
-                setError(
-                    err.message ||
-                    'Не удалось покинуть путешествие.'
-                )
-            } finally {
-                setBusy(false)
-            }
-        }
-
         loadMembers()
 
         return () => {

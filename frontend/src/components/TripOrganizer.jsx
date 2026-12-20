@@ -67,12 +67,12 @@ function useTripItems(token, tripId, fetchItems) {
 
     if (!token || !tripId) return
 
-    setLoading(true)
-    setError('')
-
     fetchItems(token, tripId)
       .then(data => {
-        if (active) setItems(data)
+        if (active) {
+          setItems(data)
+          setError('')
+        }
       })
       .catch(err => {
         if (active) {

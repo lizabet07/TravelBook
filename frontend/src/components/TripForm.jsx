@@ -38,7 +38,7 @@ function TripForm({
     end_date: initialTrip?.end_date || '',
     budget: initialTrip?.budget ?? '',
     currency: initialTrip?.currency || 'RUB',
-    city_ids: [...(initialTrip?.city_ids || [])]
+    city_ids: (initialTrip?.city_ids || []).map(String)
   })
 
   const [error, setError] = useState('')
@@ -223,14 +223,12 @@ function TripForm({
   function addCity(cityId) {
     if (!cityId) return
 
-    const normalizedId = /^\d+$/.test(String(cityId))
-      ? Number(cityId)
-      : cityId
+    const normalizedId = String(cityId)
 
     setForm(prev => ({
       ...prev,
       city_ids: prev.city_ids.some(
-        id => String(id) === String(normalizedId)
+        id => id === normalizedId
       )
         ? prev.city_ids
         : [...prev.city_ids, normalizedId]

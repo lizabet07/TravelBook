@@ -3,6 +3,14 @@ import { login, refresh, logout } from './auth'
 import { request, setAuthRecovery } from './client'
 
 export const REFRESH_MARGIN = 60_000
+const SESSION_HINT = 'travelbook-session-hint'
+const legacySessionPossible = (() => {
+  try {
+    return localStorage.getItem('travelbook-preferences') !== null
+  } catch {
+    return true
+  }
+})()
 
 let session = null
 let pendingRefresh = null
@@ -10,6 +18,25 @@ let generation = 0
 
 const listeners = new Set()
 const issuedTokens = new Set()
+
+// This flag only controls whether to try refresh. The HttpOnly cookie and API
+// remain the authority for authentication.
+function shouldRestoreSession() {
+  try {
+    const hint = localStorage.getItem(SESSION_HINT)
+    return hint === null ? legacySessionPossible : hint === 'present'
+  } catch {
+    return true
+  }
+}
+
+function setSessionHint(present) {
+  try {
+    localStorage.setItem(SESSION_HINT, present ? 'present' : 'absent')
+  } catch {
+    // Continue using the server cookie when storage is unavailable.
+  }
+}
 
 export function getSession() {
   return session
@@ -67,6 +94,10 @@ async function makeSession(tokens) {
 
 export function restoreSession() {
   if (pendingRefresh) return pendingRefresh
+  if (!session && !shouldRestoreSession()) {
+    setSessionHint(false)
+    return Promise.resolve(null)
+  }
 
   const expectedGeneration = generation
 
@@ -77,6 +108,7 @@ export function restoreSession() {
 
     try {
       const tokens = await refresh()
+      setSessionHint(true)
       const next = await makeSession(tokens)
 
       if (
@@ -92,6 +124,7 @@ export function restoreSession() {
       return next
     } catch (error) {
       if (error.status === 401) {
+        setSessionHint(false)
         clearSession(previous ? 'expired' : 'guest')
         return null
       }
@@ -118,6 +151,7 @@ export async function refreshIfNeeded() {
 export function signIn(data) {
   return withAuthLock(async () => {
     const tokens = await login(data)
+    setSessionHint(true)
 
     generation += 1
     issuedTokens.clear()
@@ -138,6 +172,7 @@ export function signIn(data) {
 export function signOut() {
   return withAuthLock(async () => {
     await logout()
+    setSessionHint(false)
 
     clearSession('logout')
   })

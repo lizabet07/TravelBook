@@ -110,7 +110,7 @@ function Catalog({ token, profile }) {
   // Избранное
 
   const [favoriteIds, setFavoriteIds] = useState([])
-  const [favoritesLoading, setFavoritesLoading] = useState(false)
+  const [favoritesLoading, setFavoritesLoading] = useState(Boolean(token))
   const [favoritesReady, setFavoritesReady] = useState(false)
   const [favoritesError, setFavoritesError] = useState('')
   const [favoriteBusy, setFavoriteBusy] = useState(null)
@@ -155,14 +155,7 @@ function Catalog({ token, profile }) {
   useEffect(() => {
     let active = true
 
-    setFavoriteIds([])
-    setFavoritesReady(false)
-    setFavoritesError('')
-    setFavoritesLoading(false)
-
     if (!token) return
-
-    setFavoritesLoading(true)
 
     getFavorites(token)
       .then(items => {
@@ -175,6 +168,7 @@ function Catalog({ token, profile }) {
         )
 
         setFavoritesReady(true)
+        setFavoritesError('')
       })
       .catch(err => {
         if (!active) return
@@ -584,9 +578,10 @@ function Catalog({ token, profile }) {
               favoriteBusy !== null ||
               favoritesLoading
             }
-            onClick={() =>
+            onClick={() => {
+              setFavoritesLoading(true)
               setFavoritesReload(prev => prev + 1)
-            }
+            }}
           >
             Повторить
           </button>
@@ -895,6 +890,7 @@ function Catalog({ token, profile }) {
 
               {selected.type === 'attractions' && (
                 <AttractionReviews
+                  key={selected.item.id}
                   key={selected.item.id}
                   token={token}
                   profile={profile}

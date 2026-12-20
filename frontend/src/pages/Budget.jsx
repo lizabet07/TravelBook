@@ -67,7 +67,7 @@ function Budget({ token }) {
   const [trips, setTrips] = useState([])
   const [summaries, setSummaries] = useState({})
   const [loading, setLoading] = useState(true)
-  const [expensesLoading, setExpensesLoading] = useState(false)
+  const [expensesLoading, setExpensesLoading] = useState(Boolean(token))
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
   const [currencyFilter, setCurrencyFilter] = useState('')
@@ -75,25 +75,15 @@ function Budget({ token }) {
   useEffect(() => {
     let active = true
 
-    setTrips([])
-    setSummaries({})
-    setError('')
-
-    if (!token) {
-      setLoading(false)
-      setExpensesLoading(false)
-      return
-    }
+    if (!token) return
 
     async function loadData() {
-      setLoading(true)
-      setExpensesLoading(true)
-
       try {
         const tripData = await loadTrips(token)
 
         if (!active) return
 
+        setError('')
         setTrips(tripData)
         setLoading(false)
 
@@ -227,6 +217,8 @@ function Budget({ token }) {
   )
 
   function refresh() {
+    setLoading(true)
+    setExpensesLoading(true)
     setReload(prev => prev + 1)
   }
 

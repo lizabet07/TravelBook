@@ -154,9 +154,6 @@ function Trips({ token }) {
 
     let active = true
 
-    setSharedLoading(true)
-    setSharedError('')
-
     getTrips(token, {
       scope: 'shared',
       limit: 20,
@@ -165,6 +162,7 @@ function Trips({ token }) {
       .then(data => {
         if (active) {
           setSharedTrips(data.items || [])
+          setSharedError('')
         }
       })
       .catch(err => {
@@ -411,7 +409,10 @@ function Trips({ token }) {
 
             <button
               type="button"
-              onClick={() => setReload(prev => prev + 1)}
+              onClick={() => {
+                setSharedLoading(true)
+                setReload(prev => prev + 1)
+              }}
             >
               Повторить
             </button>

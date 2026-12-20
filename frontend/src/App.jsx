@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react'
+import { lazy, Suspense, useState, useEffect } from 'react'
 import {
   BrowserRouter,
   Routes,
@@ -9,21 +9,7 @@ import {
   useLocation
 } from 'react-router-dom'
 
-import TravelWheel from './pages/TravelWheel'
-import Trips from './pages/Trips'
-import TripDetails from './pages/TripDetails'
-import Calendar from './pages/Calendar'
 import Sidebar from './components/Sidebar'
-import Dashboard from './pages/Dashboard'
-import Catalog from './pages/Catalog'
-import Register from './pages/Register'
-import Login from './pages/Login'
-import Profile from './pages/Profile'
-import Invite from './pages/Invite'
-import Statistics from './pages/Statistics'
-import Budget from './pages/Budget'
-import Settings from './pages/Settings'
-import Favorites from './pages/Favorites'
 import {
   getSession,
   subscribeSession,
@@ -36,16 +22,20 @@ import {
 
 import './App.css'
 
-function Placeholder({ title }) {
-  return (
-    <div className="page-header">
-      <div>
-        <h1>{title}</h1>
-        <p>Раздел находится в разработке</p>
-      </div>
-    </div>
-  )
-}
+const TravelWheel = lazy(() => import('./pages/TravelWheel'))
+const Trips = lazy(() => import('./pages/Trips'))
+const TripDetails = lazy(() => import('./pages/TripDetails'))
+const Calendar = lazy(() => import('./pages/Calendar'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Catalog = lazy(() => import('./pages/Catalog'))
+const Register = lazy(() => import('./pages/Register'))
+const Login = lazy(() => import('./pages/Login'))
+const Profile = lazy(() => import('./pages/Profile'))
+const Invite = lazy(() => import('./pages/Invite'))
+const Statistics = lazy(() => import('./pages/Statistics'))
+const Budget = lazy(() => import('./pages/Budget'))
+const Settings = lazy(() => import('./pages/Settings'))
+const Favorites = lazy(() => import('./pages/Favorites'))
 
 function MainLayout({ preferences }) {
   const layoutClass = [
@@ -366,6 +356,7 @@ function App() {
         onHandled={setExpired}
       />
 
+      <Suspense fallback={<div className="loading-page" role="status"><div className="loading-spinner" /></div>}>
       <Routes>
 
         <Route
@@ -391,7 +382,7 @@ function App() {
 
         <Route
           element={
-            <MainLayout preferences={preferences} />
+            <MainLayout key={session?.profile?.id ?? 'guest'} preferences={preferences} />
           }
         >
 
@@ -500,6 +491,7 @@ function App() {
         </Route>
 
       </Routes>
+      </Suspense>
 
     </BrowserRouter>
   )

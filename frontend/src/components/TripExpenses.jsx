@@ -87,9 +87,6 @@ function TripExpenses({
 
     let active = true
 
-    setLoading(true)
-    setError('')
-
     Promise.all([
       getExpenseCategories(token),
       getExpenses(token, tripId),
@@ -98,6 +95,7 @@ function TripExpenses({
       .then(([categoryData, expenseData, summaryData]) => {
         if (!active) return
 
+        setError('')
         setCategories(categoryData)
         setExpenses(expenseData)
         setSummary(summaryData)

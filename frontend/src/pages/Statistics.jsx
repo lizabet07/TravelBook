@@ -76,18 +76,7 @@ function Statistics({ token }) {
   useEffect(() => {
     let active = true
 
-    setTrips([])
-    setMapData(null)
-    setVisitStats(null)
-    setError('')
-    setMapError('')
-
-    if (!token) {
-      setLoading(false)
-      return
-    }
-
-    setLoading(true)
+    if (!token) return
 
     async function loadStatistics() {
       try {
@@ -109,6 +98,7 @@ function Statistics({ token }) {
 
         if (tripsResult.status === 'fulfilled') {
           setTrips(tripsResult.value)
+          setError('')
         } else {
           setError(
             tripsResult.reason?.message ||
@@ -118,6 +108,7 @@ function Statistics({ token }) {
 
         if (mapResult.status === 'fulfilled') {
           setMapData(mapResult.value)
+          setMapError('')
         } else {
           setMapError(
             'Не удалось загрузить данные карты.'
@@ -262,6 +253,7 @@ function Statistics({ token }) {
   ]
 
   function refresh() {
+    setLoading(true)
     setReload(prev => prev + 1)
   }
 

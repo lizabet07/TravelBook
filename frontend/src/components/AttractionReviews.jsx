@@ -73,12 +73,12 @@ function AttractionReviews({
   useEffect(() => {
     let active = true
 
-    setLoading(true)
-    setError('')
-
     getReviews(attractionId)
       .then(data => {
-        if (active) setReviews(data)
+        if (active) {
+          setReviews(data)
+          setError('')
+        }
       })
       .catch(err => {
         if (active) {

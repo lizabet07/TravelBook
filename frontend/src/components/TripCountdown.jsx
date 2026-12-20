@@ -17,10 +17,6 @@ function TripCountdown({ token, tripId, status, startDate }) {
 
     let active = true
 
-    setLoading(true)
-    setError('')
-    setData(null)
-
     const timezone =
       Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 
@@ -30,7 +26,10 @@ function TripCountdown({ token, tripId, status, startDate }) {
       token
     })
       .then(result => {
-        if (active) setData(result)
+        if (active) {
+          setData(result)
+          setError('')
+        }
       })
       .catch(err => {
         if (active) {
@@ -88,7 +87,10 @@ function TripCountdown({ token, tripId, status, startDate }) {
             <button
               type="button"
               className="countdown-retry"
-              onClick={() => setReload(prev => prev + 1)}
+              onClick={() => {
+                setLoading(true)
+                setReload(prev => prev + 1)
+              }}
             >
               <RefreshCw size={15} />
               Повторить

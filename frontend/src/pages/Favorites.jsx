@@ -82,19 +82,13 @@ function Favorites({ token }) {
   useEffect(() => {
     let active = true
 
-    if (!token) {
-      setItems([])
-      setLoading(false)
-      return
-    }
-
-    setLoading(true)
-    setError('')
+    if (!token) return
 
     getFavorites(token)
       .then(data => {
         if (active) {
           setItems(data)
+          setError('')
         }
       })
       .catch(err => {
@@ -224,9 +218,10 @@ function Favorites({ token }) {
 
           <button
             className="favorites-primary"
-            onClick={() =>
+            onClick={() => {
+              setLoading(true)
               setReload(prev => prev + 1)
-            }
+            }}
           >
             <RefreshCw size={17} />
             Повторить
