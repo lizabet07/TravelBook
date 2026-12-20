@@ -4,7 +4,7 @@
 
 ## Развёртывание
 
-Ксюше и Вике понадобится версия проекта с ревизией `0005`, Python 3.14, ODBC Driver 18 и собственная база `TravelBook` в SQL Server. Настройте свой экземпляр и установите зависимости по [README](../README.md). Для первого импорта без локального кэша нужен HTTPS-доступ к `thumb.wikimedia.org` и `upload.wikimedia.org`. Из корня проекта выполните команды по очереди:
+Ксюше и Вике понадобится версия проекта с ревизией `0006`, Python 3.14, ODBC Driver 18 и собственная база `TravelBook` в SQL Server. Настройте свой экземпляр и установите зависимости по [README](../README.md). Для первого импорта без локального кэша нужен HTTPS-доступ к `thumb.wikimedia.org` и `upload.wikimedia.org`. Из корня проекта выполните команды по очереди:
 
 ```powershell
 & backend/.venv/Scripts/python.exe -m alembic -c backend/alembic.ini upgrade head

@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from hmac import compare_digest
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -25,16 +25,16 @@ def public_user(user: User) -> UserResponse:
 def register(db: Session, data: RegisterRequest) -> UserResponse:
     if db.scalar(select(User.id).where(User.email == data.email)) is not None:
         raise ApiError(409, "email_in_use", "Email is already registered")
-    user = User(
-        email=data.email,
-        display_name=data.display_name,
-        password_hash=security.passwords.hash(data.password.get_secret_value()),
-        role="user",
-    )
-    db.add(user)
     try:
-        db.flush()
-        result = public_user(user)
+        user_id = db.execute(
+            text("EXEC dbo.register_travelbook_user :email, :display_name, :password_hash"),
+            {
+                "email": data.email,
+                "display_name": data.display_name,
+                "password_hash": security.passwords.hash(data.password.get_secret_value()),
+            },
+        ).scalar_one()
+        result = public_user(db.get_one(User, user_id))
         db.commit()
     except IntegrityError as error:
         db.rollback()
