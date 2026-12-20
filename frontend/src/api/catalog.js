@@ -49,3 +49,28 @@ export function getCities(countryId) {
 export function getAttractions(filters = {}) {
   return getAllPages('/attractions', filters)
 }
+
+export function getAttractionPage(filters) {
+  const query = new URLSearchParams(filters)
+  return request(`/attractions?${query}`)
+}
+
+export function saveAttraction(token, id, data) {
+  return request(id ? `/attractions/${id}` : '/attractions', {
+    method: id ? 'PATCH' : 'POST',
+    token,
+    data
+  })
+}
+
+export function deleteAttraction(token, id) {
+  return request(`/attractions/${id}`, { method: 'DELETE', token })
+}
+
+export function saveAttractionPhoto(token, id, data) {
+  return request(`/attractions/${id}/photo`, { method: 'PUT', token, data })
+}
+
+export function deleteAttractionPhoto(token, id) {
+  return request(`/attractions/${id}/photo`, { method: 'DELETE', token })
+}

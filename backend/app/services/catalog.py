@@ -74,10 +74,10 @@ def cities(db: Session, pagination: Pagination, country_id: str | None) -> Catal
     )
 
 
-def photo_content(db: Session, photo_id: int) -> tuple[bytes, str]:
-    item = db.execute(select(CatalogPhoto.image, CatalogPhoto.media_type).where(
+def photo_content(db: Session, photo_id: int) -> tuple[bytes, str, bool]:
+    item = db.execute(select(CatalogPhoto.image, CatalogPhoto.media_type, CatalogPhoto.attraction_id).where(
         CatalogPhoto.id == photo_id,
     )).one_or_none()
     if item is None:
         raise ApiError(404, "catalog_photo_not_found", "Catalog photo not found")
-    return item.image, item.media_type
+    return item.image, item.media_type, item.attraction_id is not None

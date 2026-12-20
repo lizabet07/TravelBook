@@ -160,6 +160,7 @@ class Attraction(Base):
     latitude: Mapped[Decimal | None] = mapped_column(DECIMAL(9, 6))
     longitude: Mapped[Decimal | None] = mapped_column(DECIMAL(9, 6))
     wikidata_qid: Mapped[str | None] = mapped_column(String(24, collation=BINARY_COLLATION))
+    catalog_photo_override: Mapped[bool] = mapped_column(BIT, server_default=text("0"))
 
     city: Mapped[City] = relationship(back_populates="attractions")
     favorites: Mapped[list[Favorite]] = relationship(
@@ -184,6 +185,12 @@ class CatalogPhoto(Base):
         ),
         CheckConstraint("DATALENGTH(image) BETWEEN 1 AND 2097152", name="ck_catalog_photos_image_size"),
         CheckConstraint(
+            "(commons_page_id IS NOT NULL AND original_sha1 IS NOT NULL AND file_timestamp IS NOT NULL) "
+            "OR (attraction_id IS NOT NULL AND commons_page_id IS NULL "
+            "AND original_sha1 IS NULL AND file_timestamp IS NULL)",
+            name="ck_catalog_photos_provenance",
+        ),
+        CheckConstraint(
             "media_type IN ('image/jpeg', 'image/png', 'image/webp')",
             name="ck_catalog_photos_media_type",
         ),
@@ -205,15 +212,15 @@ class CatalogPhoto(Base):
         BigInteger,
         ForeignKey("attractions.id", name="fk_catalog_photos_attraction_id", ondelete="CASCADE", onupdate="NO ACTION")
     )
-    commons_page_id: Mapped[int] = mapped_column(BigInteger)
+    commons_page_id: Mapped[int | None] = mapped_column(BigInteger)
     title: Mapped[str] = mapped_column(NVARCHAR(300))
     author: Mapped[str] = mapped_column(NVARCHAR(1024))
     credit: Mapped[str | None] = mapped_column(NVARCHAR(2048))
     license_code: Mapped[str] = mapped_column(String(40))
     license_url: Mapped[str] = mapped_column(String(240))
     source_url: Mapped[str] = mapped_column(String(2048))
-    original_sha1: Mapped[str] = mapped_column(String(40))
-    file_timestamp: Mapped[str] = mapped_column(String(24))
+    original_sha1: Mapped[str | None] = mapped_column(String(40))
+    file_timestamp: Mapped[str | None] = mapped_column(String(24))
     verified_at: Mapped[date] = mapped_column(Date)
     depiction: Mapped[str | None] = mapped_column(String(24))
     media_type: Mapped[str] = mapped_column(String(20))

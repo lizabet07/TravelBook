@@ -69,6 +69,9 @@ class CatalogImporter:
         return current
 
     def sync_photo(self, kind, subject, photo):
+        if kind == "attraction" and subject.catalog_photo_override:
+            self.report.counts["photos"]["preserved_manual"] += 1
+            return
         if photo is None or photo.asset_key not in self.index:
             self.report.counts["photos"]["unavailable"] += 1
             return
@@ -190,7 +193,7 @@ def main():
     with get_engine().begin() as connection:
         if connection.scalar(text("SELECT DB_NAME()")) != "TravelBook":
             raise RuntimeError("The catalog importer may only target TravelBook")
-        if connection.scalar(text("SELECT version_num FROM dbo.alembic_version")) not in {"0003", "0004"}:
+        if connection.scalar(text("SELECT version_num FROM dbo.alembic_version")) != "0005":
             raise RuntimeError("Apply the catalog Alembic migration first")
         if args.apply:
             acquire_schema_lock(connection)
