@@ -73,18 +73,34 @@ def test_list_search_filters_and_pagination(sql_client, geography, sign_in):
     gallery = create(geography["kazan"], "Галерея", description="Музей TEST50")
     other_museum = create(geography["paris"], "МУЗЕЙ TEST50 50XYZ")
 
-    def result(**params):
-        page = client.get(ATTRACTIONS, params=params).raise_for_status().json()
-        return [item["id"] for item in page["items"]], page["total"]
+    def page(**params):
+        return client.get(ATTRACTIONS, params=params).raise_for_status().json()
 
-    assert result(q="  мУзЕй test50  ") == ([museum, other_museum], 2)
-    assert result(q="50%_[~]") == ([museum], 1)
-    assert result(q="Париж", city_id=geography["paris"]) == ([], 0)
-    assert result(country_id=geography["north"], limit=1, offset=1) == ([gallery], 2)
-    assert result(country_id=geography["north"], city_id=geography["paris"]) == ([], 0)
-    assert result(country_id=geography["south"], city_id=geography["paris"], q="музей") == ([other_museum], 1)
-    assert result(city_id=str(2**63 - 1)) == ([], 0)
-    assert result(country_id=geography["north"], offset=10**30) == ([], 2)
+    def ids(**params):
+        return [item["id"] for item in page(**params)["items"]]
+
+    assert ids(q="  мУзЕй test50  ") == [museum, other_museum]
+    assert ids(q="50%_[~]") == [museum]
+    assert ids(q="Париж", city_id=geography["paris"]) == []
+    assert ids(q="Музей TEST50", search_details=True, country_id=geography["north"]) == [museum, gallery]
+    assert ids(country_id=geography["north"], city_id=geography["paris"]) == []
+    assert ids(country_id=geography["south"], city_id=geography["paris"], q="музей") == [other_museum]
+    assert ids(city_id=str(2**63 - 1)) == []
+
+    first = page(country_id=geography["north"], limit=1)
+    assert [item["id"] for item in first["items"]] == [museum]
+    assert first["next_cursor"] == museum
+    assert set(first) == {"items", "limit", "next_cursor"}
+    # Removing a previously seen record must not skip the following record.
+    assert client.delete(f"{ATTRACTIONS}/{museum}", headers=admin).status_code == 204
+    second = page(country_id=geography["north"], limit=1, cursor=first["next_cursor"])
+    assert [item["id"] for item in second["items"]] == [gallery]
+    assert second["next_cursor"] is None
+    assert page(country_id=geography["north"], cursor=gallery)["items"] == []
+    assert page(country_id=geography["north"], cursor=str(2**63 - 1))["next_cursor"] is None
+    for invalid in ("0", "-1", "abc", str(2**63)):
+        assert client.get(ATTRACTIONS, params={"cursor": invalid}).status_code == 422
+    assert client.get(ATTRACTIONS, params={"offset": 1}).status_code == 422
     assert client.get(ATTRACTIONS, params={"limit": 101}).status_code == 422
     assert client.get(ATTRACTIONS, params={"q": "x" * 121}).status_code == 422
 
@@ -132,7 +148,7 @@ def test_existing_ratings_are_aggregated_without_review_endpoints(sql_client, ge
     expected = {**item, "average_rating": 4.33, "review_count": 3}
     assert client.get(path).json() == expected
     page = client.get(ATTRACTIONS, params={"city_id": geography["paris"]}).raise_for_status().json()
-    assert page["items"] == [expected] and page["total"] == 1
+    assert page["items"] == [expected] and page["next_cursor"] is None
     assert client.patch(path, headers=admin, json={"address": "1 Rue"}).json() == {**expected, "address": "1 Rue"}
     assert client.delete(path, headers=admin).status_code == 204
     assert conn.scalar(select(Attraction.id).where(Attraction.id == attraction_id)) is None

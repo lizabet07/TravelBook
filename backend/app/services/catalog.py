@@ -1,4 +1,4 @@
-from sqlalchemy import func, select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.errors import ApiError
@@ -6,8 +6,10 @@ from app.models import CatalogPhoto, City, Country
 from app.schemas.catalog import (
     CatalogCityPage, CatalogCityResponse, CatalogCountryPage, CatalogCountryResponse, CatalogPhotoResponse,
 )
-from app.schemas.common import Pagination
+from app.schemas.common import CatalogFilters, CityCatalogFilters
 from app.schemas.maps import Coordinates
+from app.services.cursor import cursor_page
+from app.services.search import contains_text
 
 
 def stored_coordinates(entity) -> Coordinates | None:
@@ -36,33 +38,31 @@ def subject_photos(db: Session, subject, ids: list[int]) -> dict[int, CatalogPho
     }
 
 
-def countries(db: Session, pagination: Pagination) -> CatalogCountryPage:
-    total = db.scalar(select(func.count_big(Country.id)))
-    countries = []
-    if pagination.offset < total:
-        countries = db.scalars(
-            select(Country).order_by(Country.id).offset(pagination.offset).limit(pagination.limit)
-        ).all()
+def countries(db: Session, filters: CatalogFilters) -> CatalogCountryPage:
+    query = select(Country)
+    if filters.q:
+        query = query.where(or_(contains_text(Country.name, filters.q),
+                                contains_text(Country.description, filters.q)))
+    countries, next_cursor = cursor_page(db, query, Country, filters)
     photos = subject_photos(db, CatalogPhoto.country_id, [country.id for country in countries])
     return CatalogCountryPage(
         items=[CatalogCountryResponse(
             id=str(country.id), code=country.code, name=country.name, description=country.description,
             coordinates=stored_coordinates(country), photo=photo_response(photos.get(country.id)),
         ) for country in countries],
-        total=total, limit=pagination.limit, offset=pagination.offset,
+        limit=filters.limit, next_cursor=next_cursor,
     )
 
 
-def cities(db: Session, pagination: Pagination, country_id: str | None) -> CatalogCityPage:
+def cities(db: Session, filters: CityCatalogFilters) -> CatalogCityPage:
     query = select(City)
-    if country_id is not None:
-        query = query.where(City.country_id == int(country_id))
-    total = db.scalar(query.with_only_columns(func.count_big(City.id)))
-    cities = []
-    if pagination.offset < total:
-        cities = db.scalars(
-            query.order_by(City.id).offset(pagination.offset).limit(pagination.limit)
-        ).all()
+    if filters.country_id is not None:
+        query = query.where(City.country_id == int(filters.country_id))
+    if filters.q:
+        query = query.join(Country).where(or_(contains_text(City.name, filters.q),
+                                              contains_text(City.description, filters.q),
+                                              contains_text(Country.name, filters.q)))
+    cities, next_cursor = cursor_page(db, query, City, filters)
     photos = subject_photos(db, CatalogPhoto.city_id, [city.id for city in cities])
     return CatalogCityPage(
         items=[CatalogCityResponse(
@@ -70,7 +70,7 @@ def cities(db: Session, pagination: Pagination, country_id: str | None) -> Catal
             description=city.description, coordinates=stored_coordinates(city),
             photo=photo_response(photos.get(city.id)),
         ) for city in cities],
-        total=total, limit=pagination.limit, offset=pagination.offset,
+        limit=filters.limit, next_cursor=next_cursor,
     )
 
 

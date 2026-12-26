@@ -23,3 +23,29 @@ class GeographicFilters(Pagination):
     q: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
     country_id: DatabaseId | None = None
     city_id: DatabaseId | None = None
+
+
+
+class CursorPagination(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    limit: int = Field(default=20, ge=1, le=100)
+    cursor: DatabaseId | None = None
+
+
+class CatalogFilters(CursorPagination):
+    q: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
+
+
+class CityCatalogFilters(CatalogFilters):
+    country_id: DatabaseId | None = None
+
+
+class AttractionCatalogFilters(CityCatalogFilters):
+    city_id: DatabaseId | None = None
+    search_details: bool = False
+
+
+class CursorPage(BaseModel):
+    limit: int
+    next_cursor: DatabaseId | None

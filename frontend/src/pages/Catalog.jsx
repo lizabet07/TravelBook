@@ -17,8 +17,7 @@ import {
 
 import {
   getCountries,
-  getCities,
-  getAttractions
+  getCities
 } from '../api/catalog'
 
 import {
@@ -28,6 +27,7 @@ import {
 } from '../api/favorites'
 
 import { API_URL, request } from '../api/client'
+import useCursorCatalog from '../hooks/useCursorCatalog'
 import './Catalog.css'
 
 const tabs = [
@@ -95,17 +95,20 @@ function Catalog({ token, profile }) {
   const [tab, setTab] = useState('countries')
   const [countries, setCountries] = useState([])
   const [cities, setCities] = useState([])
-  const [attractions, setAttractions] = useState([])
 
   const [search, setSearch] = useState('')
   const [countryId, setCountryId] = useState('')
   const [cityId, setCityId] = useState('')
   const [selected, setSelected] = useState(null)
 
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [reload, setReload] = useState(0)
-  const [visibleCount, setVisibleCount] = useState(12)
+  const [referenceError, setReferenceError] = useState('')
+  const filters = {
+    q: search.trim(),
+    ...(tab !== 'countries' && { country_id: countryId }),
+    ...(tab === 'attractions' && { city_id: cityId, search_details: true }),
+  }
+  const { items, nextCursor, loading, error, sentinel, retry, updateItem } =
+    useCursorCatalog(tab, filters)
 
   // Избранное
 
@@ -116,39 +119,25 @@ function Catalog({ token, profile }) {
   const [favoriteBusy, setFavoriteBusy] = useState(null)
   const [favoritesReload, setFavoritesReload] = useState(0)
 
-  // Загружаем каталог из Backend
-
+  // Только справочники для фильтров и подписей; сами карточки идут по курсору.
   useEffect(() => {
-    let active = true
-
+    if (tab === 'countries') return
+    const controller = new AbortController()
     Promise.all([
-      getCountries(),
-      getCities(),
-      getAttractions()
+      getCountries(controller.signal),
+      tab === 'attractions' ? getCities(undefined, controller.signal) : Promise.resolve([])
     ])
-      .then(([countryData, cityData, attractionData]) => {
-        if (!active) return
-
+      .then(([countryData, cityData]) => {
+        if (controller.signal.aborted) return
         setCountries(countryData)
         setCities(cityData)
-        setAttractions(attractionData)
-        setError('')
+        setReferenceError('')
       })
       .catch(() => {
-        if (active) {
-          setError(
-            'Не удалось загрузить каталог. Проверь подключение к серверу.'
-          )
-        }
+        if (!controller.signal.aborted) setReferenceError('Не удалось загрузить справочники фильтров.')
       })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [reload])
+    return () => controller.abort()
+  }, [tab])
 
   // Загружаем избранное пользователя
 
@@ -240,13 +229,7 @@ function Catalog({ token, profile }) {
         `/attractions/${attractionId}`
       )
 
-      setAttractions(prev =>
-        prev.map(item =>
-          String(item.id) === String(attractionId)
-            ? updated
-            : item
-        )
-      )
+      updateItem(updated)
 
       setSelected(prev =>
         prev?.type === 'attractions' &&
@@ -297,7 +280,6 @@ function Catalog({ token, profile }) {
     setSearch('')
     setCountryId('')
     setCityId('')
-    setVisibleCount(12)
     setSelected(null)
   }
 
@@ -308,7 +290,6 @@ function Catalog({ token, profile }) {
     setCountryId(String(id))
     setCityId('')
     setSearch('')
-    setVisibleCount(12)
     setSelected(null)
   }
 
@@ -319,7 +300,6 @@ function Catalog({ token, profile }) {
     setCountryId(String(city.country_id))
     setCityId(String(city.id))
     setSearch('')
-    setVisibleCount(12)
     setSelected(null)
   }
 
@@ -327,7 +307,6 @@ function Catalog({ token, profile }) {
     setSearch('')
     setCountryId('')
     setCityId('')
-    setVisibleCount(12)
   }
 
   const sortedCountries = [...countries].sort(
@@ -342,67 +321,6 @@ function Catalog({ token, profile }) {
     .sort((a, b) =>
       a.name.localeCompare(b.name, 'ru')
     )
-
-  const source =
-    tab === 'countries'
-      ? countries
-      : tab === 'cities'
-        ? cities
-        : attractions
-
-  // Поиск и фильтрация
-
-  const filteredItems = source
-    .filter(item => {
-      if (tab === 'cities' && countryId) {
-        if (
-          String(item.country_id) !== String(countryId)
-        ) {
-          return false
-        }
-      }
-
-      if (tab === 'attractions') {
-        const city = getCity(item.city_id)
-
-        if (
-          countryId &&
-          String(city?.country_id) !== String(countryId)
-        ) {
-          return false
-        }
-
-        if (
-          cityId &&
-          String(item.city_id) !== String(cityId)
-        ) {
-          return false
-        }
-      }
-
-      const text = [
-        item.name,
-        item.description,
-        item.address,
-        getLocation(item, tab)
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLocaleLowerCase('ru-RU')
-
-      return text.includes(
-        search.trim().toLocaleLowerCase('ru-RU')
-      )
-    })
-    .sort((a, b) =>
-      a.name.localeCompare(b.name, 'ru')
-    )
-
-  const counts = {
-    countries: countries.length,
-    cities: cities.length,
-    attractions: attractions.length
-  }
 
   // Кнопка избранного
 
@@ -485,10 +403,6 @@ function Catalog({ token, profile }) {
 
             {label}
 
-            {!loading && !error && (
-              <span>{counts[value]}</span>
-            )}
-
           </button>
         ))}
 
@@ -504,11 +418,9 @@ function Catalog({ token, profile }) {
           <input
             type="search"
             value={search}
+            maxLength={120}
             placeholder="Найти интересное место..."
-            onChange={event => {
-              setSearch(event.target.value)
-              setVisibleCount(12)
-            }}
+            onChange={event => setSearch(event.target.value)}
           />
         </div>
 
@@ -519,7 +431,6 @@ function Catalog({ token, profile }) {
             onChange={event => {
               setCountryId(event.target.value)
               setCityId('')
-              setVisibleCount(12)
             }}
           >
             <option value="">Все страны</option>
@@ -542,7 +453,6 @@ function Catalog({ token, profile }) {
             value={cityId}
             onChange={event => {
               setCityId(event.target.value)
-              setVisibleCount(12)
             }}
           >
             <option value="">Все города</option>
@@ -589,15 +499,17 @@ function Catalog({ token, profile }) {
         </div>
       )}
 
+      {tab !== 'countries' && referenceError && <p role="alert">{referenceError}</p>}
+
       {/* Каталог */}
 
-      {loading ? (
+      {loading && items.length === 0 ? (
         <div className="catalog-empty">
           <Compass size={45} />
 
           <p>Загружаем каталог...</p>
         </div>
-      ) : error ? (
+      ) : error && items.length === 0 ? (
         <div className="catalog-empty">
 
           <h2>Ошибка загрузки</h2>
@@ -606,11 +518,7 @@ function Catalog({ token, profile }) {
 
           <button
             className="catalog-primary"
-            onClick={() => {
-              setError('')
-              setLoading(true)
-              setReload(prev => prev + 1)
-            }}
+            onClick={retry}
           >
             Повторить
           </button>
@@ -622,7 +530,7 @@ function Catalog({ token, profile }) {
           <div className="catalog-results">
 
             <span>
-              Найдено: {filteredItems.length}
+              Загружено: {items.length}
             </span>
 
             {(search || countryId || cityId) && (
@@ -633,7 +541,7 @@ function Catalog({ token, profile }) {
 
           </div>
 
-          {filteredItems.length === 0 ? (
+          {items.length === 0 ? (
             <div className="catalog-empty">
 
               <Search size={45} />
@@ -656,9 +564,7 @@ function Catalog({ token, profile }) {
           ) : (
             <div className="catalog-grid">
 
-              {filteredItems
-                .slice(0, visibleCount)
-                .map(item => (
+              {items.map(item => (
                   <article
                     className="catalog-card"
                     key={`${tab}-${item.id}`}
@@ -765,28 +671,23 @@ function Catalog({ token, profile }) {
             </div>
           )}
 
-          {visibleCount < filteredItems.length && (
-            <div className="catalog-more">
-
-              <p>
-                Показано {visibleCount} из{' '}
-                {filteredItems.length}
-              </p>
-
-              <button
-                className="catalog-primary"
-                onClick={() =>
-                  setVisibleCount(prev => prev + 12)
-                }
-              >
-                Показать ещё
-              </button>
-
+          {items.length > 0 && (
+            <div className="catalog-more" aria-live="polite">
+              {loading && <p>Загружаем следующие места...</p>}
+              {error && (
+                <>
+                  <p role="alert">{error}</p>
+                  <button className="catalog-primary" onClick={retry}>Повторить</button>
+                </>
+              )}
+              {!loading && !error && nextCursor == null && <p>Все места загружены</p>}
             </div>
           )}
 
         </>
       )}
+
+      <div ref={sentinel} aria-hidden="true" style={{ height: 1 }} />
 
       {/* Подробная карточка */}
 

@@ -1,14 +1,15 @@
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import BigInteger, cast, func, select
+from sqlalchemy import BigInteger, cast, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.errors import ApiError
-from app.models import Attraction, CatalogPhoto, City, Review
+from app.models import Attraction, CatalogPhoto, City, Country, Review
 from app.schemas.attractions import AttractionCreate, AttractionPage, AttractionPatch, AttractionResponse
-from app.schemas.common import GeographicFilters
+from app.schemas.common import AttractionCatalogFilters
 from app.services.catalog import photo_response, stored_coordinates, subject_photos
 from app.services.search import contains_text
+from app.services.cursor import cursor_page
 
 
 def review_metrics(db: Session, attraction_ids: list[int]) -> dict[int, tuple[float, int]]:
@@ -44,30 +45,32 @@ def attraction_response(
     )
 
 
-def list_attractions(db: Session, filters: GeographicFilters) -> AttractionPage:
+def list_attractions(db: Session, filters: AttractionCatalogFilters) -> AttractionPage:
     query = select(Attraction)
+    if filters.country_id is not None or (filters.q and filters.search_details):
+        query = query.join(City)
     if filters.country_id is not None:
-        query = query.join(City).where(City.country_id == int(filters.country_id))
+        query = query.where(City.country_id == int(filters.country_id))
     if filters.city_id is not None:
         query = query.where(Attraction.city_id == int(filters.city_id))
     if filters.q:
-        query = query.where(contains_text(Attraction.name, filters.q))
+        matches = [contains_text(Attraction.name, filters.q)]
+        if filters.search_details:
+            query = query.join(Country)
+            matches.extend(contains_text(column, filters.q) for column in (
+                Attraction.description, Attraction.address, City.name, Country.name,
+            ))
+        query = query.where(or_(*matches))
 
-    total = db.scalar(query.with_only_columns(func.count_big(Attraction.id)))
-    attractions = []
-    if filters.offset < total:
-        attractions = db.scalars(
-            query.order_by(Attraction.id).offset(filters.offset).limit(filters.limit)
-        ).all()
+    attractions, next_cursor = cursor_page(db, query, Attraction, filters)
     ids = [attraction.id for attraction in attractions]
     metrics = review_metrics(db, ids)
     photos = subject_photos(db, CatalogPhoto.attraction_id, ids)
     return AttractionPage(
         items=[attraction_response(item, metrics.get(item.id, (None, 0)), photos.get(item.id))
                for item in attractions],
-        total=total,
         limit=filters.limit,
-        offset=filters.offset,
+        next_cursor=next_cursor,
     )
 
 
