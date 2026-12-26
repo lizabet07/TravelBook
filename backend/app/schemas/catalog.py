@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
+from app.schemas.common import CursorPage
 from app.schemas.maps import Coordinates
 
 
@@ -159,15 +160,9 @@ class CatalogCityResponse(BaseModel):
     photo: CatalogPhotoResponse | None
 
 
-class CatalogCountryPage(BaseModel):
+class CatalogCountryPage(CursorPage):
     items: list[CatalogCountryResponse]
-    total: int
-    limit: int
-    offset: int
 
 
-class CatalogCityPage(BaseModel):
+class CatalogCityPage(CursorPage):
     items: list[CatalogCityResponse]
-    total: int
-    limit: int
-    offset: int

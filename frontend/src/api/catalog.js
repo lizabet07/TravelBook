@@ -1,58 +1,38 @@
 
 import { request } from './client'
 
-// Получение всех страниц каталога
-async function getAllPages(path, filters = {}) {
-  const items = []
-  const limit = 100
-  let offset = 0
+import { collectCursorPages } from './cursor'
 
-  while (true) {
-    const params = new URLSearchParams({
-      ...filters,
-      limit,
-      offset
-    })
-
-    const page = await request(
-      `${path}?${params.toString()}`
-    )
-
-    items.push(...page.items)
-    offset += page.items.length
-
-    if (
-      page.items.length === 0 ||
-      offset >= page.total
-    ) {
-      break
-    }
+export function getCatalogPage(kind, filters = {}, signal) {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== '' && value != null) params.set(key, String(value))
   }
-
-  return items
+  return request(`/${kind}?${params}`, { signal })
 }
 
-// Получение всех стран
-export function getCountries() {
-  return getAllPages('/countries')
-}
-
-// Получение городов выбранной страны
-export function getCities(countryId) {
-  return getAllPages(
-    '/cities',
-    countryId ? { country_id: countryId } : {}
+// Полные справочники для форм выбора, колеса и других небольших списков.
+// Страница каталога использует getCatalogPage, а не эту функцию.
+function getAllPages(kind, filters = {}, signal) {
+  return collectCursorPages(cursor =>
+    getCatalogPage(kind, { ...filters, limit: 100, cursor }, signal)
   )
 }
 
-// Получение достопримечательностей
+export function getCountries(signal) {
+  return getAllPages('countries', {}, signal)
+}
+
+export function getCities(countryId, signal) {
+  return getAllPages('cities', countryId ? { country_id: countryId } : {}, signal)
+}
+
 export function getAttractions(filters = {}) {
-  return getAllPages('/attractions', filters)
+  return getAllPages('attractions', filters)
 }
 
 export function getAttractionPage(filters) {
-  const query = new URLSearchParams(filters)
-  return request(`/attractions?${query}`)
+  return getCatalogPage('attractions', filters)
 }
 
 export function saveAttraction(token, id, data) {

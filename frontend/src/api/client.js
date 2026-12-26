@@ -19,7 +19,8 @@ export async function request(
     etag,
     includeMeta = false,
     retryAuth = true,
-    responseType = 'json'
+    responseType = 'json',
+    signal
   } = {}
 ) {
   function send(accessToken) {
@@ -49,6 +50,7 @@ export async function request(
       `${API_URL.replace(/\/$/, '')}/api/v1${path}`,
       {
         method,
+        signal,
         headers,
         credentials: cookie ? 'include' : 'omit',
         body: data === undefined

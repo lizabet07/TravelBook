@@ -84,7 +84,7 @@ export default function AdminPanel({ token, profile }) {
   const [referenceError, setReferenceError] = useState('')
   const [referenceReady, setReferenceReady] = useState(false)
   const [filters, setFilters] = useState(emptyFilters)
-  const [query, setQuery] = useState({ ...emptyFilters, offset: 0 })
+  const [query, setQuery] = useState({ ...emptyFilters, cursors: [null] })
   const [page, setPage] = useState(null)
   const [listError, setListError] = useState('')
   const [editor, setEditor] = useState(null)
@@ -108,7 +108,7 @@ export default function AdminPanel({ token, profile }) {
 
   useEffect(() => {
     let active = true
-    const params = { offset: query.offset, limit: pageSize }
+    const params = { cursor: query.cursors.at(-1), limit: pageSize }
     for (const key of Object.keys(emptyFilters)) {
       if (query[key]) params[key] = query[key]
     }
@@ -164,8 +164,9 @@ export default function AdminPanel({ token, profile }) {
       if (selectedId === item.id) setSelectedId(null)
       if (editor?.item?.id === item.id) setEditor(null)
       setSuccess('Достопримечательность удалена.')
-      const offset = page.items.length === 1 ? Math.max(0, query.offset - pageSize) : query.offset
-      load({ ...query, offset })
+      const cursors = page.items.length === 1 && query.cursors.length > 1
+        ? query.cursors.slice(0, -1) : query.cursors
+      load({ ...query, cursors })
     } catch (err) {
       setError(errorMessage(err, 'Не удалось удалить достопримечательность.'))
     } finally {
@@ -215,7 +216,7 @@ export default function AdminPanel({ token, profile }) {
 
       <form className="admin-surface admin-filters" aria-label="Фильтры каталога" onSubmit={event => {
         event.preventDefault()
-        load({ ...filters, q: filters.q.trim(), offset: 0 })
+        load({ ...filters, q: filters.q.trim(), cursors: [null] })
       }}>
         <label>
           Поиск по названию
@@ -269,11 +270,11 @@ export default function AdminPanel({ token, profile }) {
               )}
             </article>
           ))}
-          {page.total > pageSize && (
+          {(query.cursors.length > 1 || page.next_cursor != null) && (
             <nav className="admin-actions" aria-label="Страницы каталога">
-              <button type="button" className="admin-secondary" disabled={busy || query.offset === 0} onClick={() => load({ ...query, offset: query.offset - pageSize })}>Назад</button>
-              <span>{query.offset + 1}–{Math.min(query.offset + pageSize, page.total)} из {page.total}</span>
-              <button type="button" className="admin-secondary" disabled={busy || query.offset + pageSize >= page.total} onClick={() => load({ ...query, offset: query.offset + pageSize })}>Дальше</button>
+              <button type="button" className="admin-secondary" disabled={busy || query.cursors.length === 1} onClick={() => load({ ...query, cursors: query.cursors.slice(0, -1) })}>Назад</button>
+              <span>Страница {query.cursors.length}</span>
+              <button type="button" className="admin-secondary" disabled={busy || page.next_cursor == null} onClick={() => load({ ...query, cursors: [...query.cursors, page.next_cursor] })}>Дальше</button>
             </nav>
           )}
         </section>

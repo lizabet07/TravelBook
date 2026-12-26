@@ -6,7 +6,7 @@ from app.dependencies import DbSession
 from app.photo_storage import MEDIA_TYPES
 from app.schemas.auth import ErrorResponse
 from app.schemas.catalog import CatalogCityPage, CatalogCountryPage
-from app.schemas.common import DatabaseId, Pagination
+from app.schemas.common import CatalogFilters, CityCatalogFilters, DatabaseId
 from app.services import catalog
 
 
@@ -20,18 +20,14 @@ router = APIRouter(
 )
 
 
-class CityFilters(Pagination):
-    country_id: DatabaseId | None = None
-
-
 @router.get("/countries")
-def list_countries(pagination: Annotated[Pagination, Query()], db: DbSession) -> CatalogCountryPage:
-    return catalog.countries(db, pagination)
+def list_countries(filters: Annotated[CatalogFilters, Query()], db: DbSession) -> CatalogCountryPage:
+    return catalog.countries(db, filters)
 
 
 @router.get("/cities")
-def list_cities(filters: Annotated[CityFilters, Query()], db: DbSession) -> CatalogCityPage:
-    return catalog.cities(db, filters, filters.country_id)
+def list_cities(filters: Annotated[CityCatalogFilters, Query()], db: DbSession) -> CatalogCityPage:
+    return catalog.cities(db, filters)
 
 
 @router.get(

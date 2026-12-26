@@ -7,7 +7,7 @@ from app.dependencies import DbSession, require_admin
 from app.schemas.attractions import AttractionCreate, AttractionPage, AttractionPatch, AttractionResponse
 from app.schemas.auth import ErrorResponse
 from app.schemas.catalog import CatalogPhotoResponse, MAX_THUMBNAIL_BYTES, ManualPhotoLicense
-from app.schemas.common import DatabaseId, GeographicFilters
+from app.schemas.common import AttractionCatalogFilters, DatabaseId
 from app.services import attractions, catalog_photo_admin
 
 
@@ -27,7 +27,7 @@ NOT_FOUND = {404: {"model": ErrorResponse, "description": "Attraction not found"
 
 
 @router.get("")
-def list_attractions(filters: Annotated[GeographicFilters, Query()], db: DbSession) -> AttractionPage:
+def list_attractions(filters: Annotated[AttractionCatalogFilters, Query()], db: DbSession) -> AttractionPage:
     return attractions.list_attractions(db, filters)
 
 

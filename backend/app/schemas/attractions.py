@@ -2,7 +2,7 @@ from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, StringConstraints, ValidationInfo, field_validator, model_validator
 
-from app.schemas.common import DatabaseId
+from app.schemas.common import CursorPage, DatabaseId
 from app.schemas.catalog import CatalogPhotoResponse
 from app.schemas.maps import Coordinates
 
@@ -60,8 +60,5 @@ class AttractionResponse(BaseModel):
     photo: CatalogPhotoResponse | None
 
 
-class AttractionPage(BaseModel):
+class AttractionPage(CursorPage):
     items: list[AttractionResponse]
-    total: int
-    limit: int
-    offset: int

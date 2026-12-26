@@ -198,7 +198,7 @@ def test_idempotent_catalog_import_preserves_manual_fields_and_exposes_images(sq
     assert attraction["photo"]["author"] == "Test photographer"
     assert attraction["coordinates"] == {"latitude": 20.1, "longitude": 21.2}
     countries = client.get("/api/v1/countries", params={"limit": 1}).raise_for_status().json()
-    assert countries["limit"] == 1 and len(countries["items"]) == 1 and countries["total"] >= 2
+    assert countries["limit"] == 1 and len(countries["items"]) == 1 and countries["next_cursor"] == countries["items"][0]["id"]
     assert len(conn.scalars(select(CatalogPhoto.id).where(CatalogPhoto.city_id == city_id)).all()) == 1
 
 
@@ -214,3 +214,33 @@ def test_import_reports_unmanaged_attraction_name_conflicts(sql_client, geograph
         report = CatalogImporter(session, {}).run(fixture_snapshot(country.code, country.name))
         assert report.conflicts == ["Wikidata Q999999001: existing name needs manual reconciliation"]
         assert session.scalar(select(Attraction.wikidata_qid).where(Attraction.id == attraction_id)) is None
+
+
+
+def test_country_and_city_cursor_pages(sql_client, geography):
+    client, _ = sql_client
+
+    for path in ("/api/v1/countries", "/api/v1/cities"):
+        params = {"limit": 1}
+        if path.endswith("cities"):
+            params["country_id"] = geography["north"]
+            expected = [geography["moscow"], geography["kazan"]]
+        else:
+            # The two fixture countries have IDs greater than all existing rows.
+            params["q"] = "страна"
+            if int(geography["north"]) > 1:
+                params["cursor"] = str(int(geography["north"]) - 1)
+            expected = [geography["north"], geography["south"]]
+        first = client.get(path, params=params).raise_for_status().json()
+        assert [row["id"] for row in first["items"]] == expected[:1]
+        assert first["next_cursor"] == expected[0]
+        second = client.get(path, params={**params, "cursor": first["next_cursor"]}).raise_for_status().json()
+        assert [row["id"] for row in second["items"]] == expected[1:]
+        assert second["next_cursor"] is None
+        empty = client.get(path, params={**params, "cursor": expected[-1]}).raise_for_status().json()
+        assert empty["items"] == [] and empty["next_cursor"] is None
+        assert client.get(path, params={"offset": 1}).status_code == 422
+        assert client.get(path, params={"cursor": "not-an-id"}).status_code == 422
+
+    result = client.get("/api/v1/cities", params={"q": "москва", "country_id": geography["north"]})
+    assert [row["id"] for row in result.raise_for_status().json()["items"]] == [geography["moscow"]]
